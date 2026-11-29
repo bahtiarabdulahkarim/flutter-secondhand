@@ -35,18 +35,7 @@ import {
 } from "./middlewares/error.middleware.js";
 
 const app = express();
-app.use(cors({
-  origin: [
-    'https://flutter-secondhand.vercel.app/', // ganti dengan link Vercel kamu
-    'http://localhost:5000'
-  ],
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true
-}));
 const PORT = Number(process.env.PORT) || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server berjalan di port ${PORT}`);
-});
 const isProduction = process.env.NODE_ENV === "production";
 
 // Wajib jika di belakang reverse proxy (Nginx, Railway, Render, dll.) agar req.ip benar
@@ -55,23 +44,40 @@ if (process.env.TRUST_PROXY) {
 }
 
 app.disable("x-powered-by");
-app.use(helmet());
 
-// CORS: isi CORS_ORIGINS="https://admin.contoh.com,https://lain.com".
-// Kosong = izinkan semua (aman untuk Flutter mobile, longgarkan hanya saat development).
-const corsOrigins = (process.env.CORS_ORIGINS ?? "")
+// CORS: izinkan domain Vercel, localhost port apa pun, serta tambahan dari env CORS_ORIGINS
+const envOrigins = (process.env.CORS_ORIGINS ?? "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
+const allowedOrigins = [
+  "https://flutter-secondhand.vercel.app",
+  ...envOrigins,
+];
+
 app.use(
-  cors(
-    corsOrigins.length > 0
-      ? { origin: corsOrigins, credentials: true }
-      : undefined
-  )
+  cors({
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        origin.startsWith("http://localhost:") ||
+        origin.startsWith("http://127.0.0.1:") ||
+        origin.endsWith(".vercel.app") ||
+        allowedOrigins.includes(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} tidak diizinkan oleh CORS`));
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  })
 );
 
+app.use(helmet());
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/v1", globalLimiter);
 
@@ -156,7 +162,7 @@ if (!isProduction) {
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`SecondHand Backend berjalan di port ${PORT}`);
   console.log(`http://localhost:${PORT}/api/v1/health`);
 });

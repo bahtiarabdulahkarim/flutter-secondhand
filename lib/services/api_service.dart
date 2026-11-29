@@ -11,7 +11,7 @@ class ApiService {
         // Android Emulator: http://10.0.2.2:3000
         baseUrl: const String.fromEnvironment(
           'API_BASE_URL',
-          defaultValue: 'http://127.0.0.1:3000',
+          defaultValue: 'https://flutter-secondhand-production.up.railway.app/',
         ),
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 30),
