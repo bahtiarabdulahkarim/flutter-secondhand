@@ -1,126 +1,202 @@
-class Kendaraan {
-  final String nama;
-  final String kategori;
-  final int harga;
-  final String tahun;
-  final String transmisi;
-  final String kilometer;
-  final String bahanBakar;
-  final String gambar;
-  final String deskripsi;
-  final bool unggulan;
+class VehicleImage {
+  final String id;
+  final String url;
+  final bool isPrimary;
 
-  const Kendaraan({
-    required this.nama,
-    required this.kategori,
-    required this.harga,
-    required this.tahun,
-    required this.transmisi,
-    required this.kilometer,
-    required this.bahanBakar,
-    required this.gambar,
-    required this.deskripsi,
-    this.unggulan = false,
+  const VehicleImage({
+    required this.id,
+    required this.url,
+    required this.isPrimary,
   });
 
-  String get hargaFormat {
-    final value = harga.toString();
-    final buffer = StringBuffer();
-
-    for (int i = 0; i < value.length; i++) {
-      buffer.write(value[i]);
-
-      final remaining = value.length - i - 1;
-      if (remaining > 0 && remaining % 3 == 0) {
-        buffer.write('.');
-      }
-    }
-
-    return 'Rp ${buffer.toString()}';
+  factory VehicleImage.fromJson(Map<String, dynamic> json) {
+    return VehicleImage(
+      id: json['id']?.toString() ?? '',
+      url: json['image_url']?.toString() ?? '',
+      isPrimary: json['is_primary'] == true,
+    );
   }
 }
 
-final List<Kendaraan> daftarKendaraan = [
-  const Kendaraan(
-    nama: 'Toyota Avanza',
-    kategori: 'Mobil',
-    harga: 165000000,
-    tahun: '2022',
-    transmisi: 'Manual',
-    kilometer: '35.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/mobil1.png',
-    deskripsi:
-        'Mobil keluarga dengan kabin luas dan nyaman untuk perjalanan harian. '
-        'Silakan hubungi showroom untuk informasi kondisi, kelengkapan, '
-        'dan jadwal pengecekan unit.',
-    unggulan: true,
-  ),
-  const Kendaraan(
-    nama: 'Honda Brio',
-    kategori: 'Mobil',
-    harga: 142000000,
-    tahun: '2021',
-    transmisi: 'Automatic',
-    kilometer: '28.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/mobil2.png',
-    deskripsi:
-        'Mobil kompak yang praktis untuk aktivitas sehari-hari. '
-        'Hubungi showroom untuk memastikan kondisi dan ketersediaan unit.',
-    unggulan: true,
-  ),
-  const Kendaraan(
-    nama: 'Mitsubishi Xpander',
-    kategori: 'Mobil',
-    harga: 198000000,
-    tahun: '2022',
-    transmisi: 'Automatic',
-    kilometer: '32.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/mobil3.png',
-    deskripsi:
-        'Pilihan mobil keluarga dengan ruang kabin yang lega. '
-        'Detail kendaraan dan riwayat perawatan dapat ditanyakan langsung.',
-  ),
-  const Kendaraan(
-    nama: 'Honda Vario',
-    kategori: 'Motor',
-    harga: 18500000,
-    tahun: '2023',
-    transmisi: 'Automatic',
-    kilometer: '8.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/motor1.png',
-    deskripsi:
-        'Motor untuk mobilitas harian. Hubungi showroom untuk informasi '
-        'kondisi unit, dokumen, dan jadwal melihat kendaraan.',
-    unggulan: true,
-  ),
-  const Kendaraan(
-    nama: 'Yamaha NMAX',
-    kategori: 'Motor',
-    harga: 24500000,
-    tahun: '2022',
-    transmisi: 'Automatic',
-    kilometer: '12.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/motor2.png',
-    deskripsi:
-        'Motor dengan posisi berkendara yang nyaman. '
-        'Silakan tanyakan ketersediaan dan detail unit kepada showroom.',
-  ),
-  const Kendaraan(
-    nama: 'Honda Beat',
-    kategori: 'Motor',
-    harga: 14500000,
-    tahun: '2022',
-    transmisi: 'Automatic',
-    kilometer: '10.000 km',
-    bahanBakar: 'Bensin',
-    gambar: 'assets/motor3.png',
-    deskripsi:
-        'Motor yang praktis untuk kebutuhan sehari-hari. '
-        'Pastikan kondisi dan kelengkapan kendaraan dengan pihak showroom.',
-  ),
+class Kendaraan {
+  final String? id;
+  final String kode;
+  final String nama;
+  final String kategori;
+  final int kategoriId;
+  final String merek;
+  final String modelId;
+  final String namaModel;
+  final int harga;
+  final int tahunAngka;
+  final String tahun;
+  final String transmisi;
+  final int kilometerAngka;
+  final String kilometer;
+  final String bahanBakar;
+  final String warna;
+  final int kapasitasMesin;
+  final String kondisi;
+  final String status;
+  final String gambar;
+  final List<VehicleImage> daftarGambar;
+  final String deskripsi;
+  final bool unggulan;
+
+  // Hanya terisi untuk admin/owner (disembunyikan backend untuk publik)
+  final String nomorMesin;
+  final String nomorRangka;
+  final String platNomor;
+
+  const Kendaraan({
+    this.id,
+    this.kode = '',
+    required this.nama,
+    required this.kategori,
+    this.kategoriId = 0,
+    this.merek = '-',
+    this.modelId = '',
+    this.namaModel = '',
+    required this.harga,
+    required this.tahun,
+    this.tahunAngka = 0,
+    required this.transmisi,
+    required this.kilometer,
+    this.kilometerAngka = 0,
+    required this.bahanBakar,
+    this.warna = '',
+    this.kapasitasMesin = 0,
+    this.kondisi = 'good',
+    this.status = 'available',
+    required this.gambar,
+    this.daftarGambar = const [],
+    required this.deskripsi,
+    this.unggulan = false,
+    this.nomorMesin = '',
+    this.nomorRangka = '',
+    this.platNomor = '',
+  });
+
+  // Mengubah JSON dari Express API menjadi objek Kendaraan.
+  factory Kendaraan.fromJson(Map<String, dynamic> json) {
+    final model = json['vehicle_models'] is Map
+        ? Map<String, dynamic>.from(json['vehicle_models'] as Map)
+        : <String, dynamic>{};
+    final category = model['categories'] is Map
+        ? Map<String, dynamic>.from(model['categories'] as Map)
+        : <String, dynamic>{};
+    final brand = model['brands'] is Map
+        ? Map<String, dynamic>.from(model['brands'] as Map)
+        : <String, dynamic>{};
+
+    final rawImages = (json['vehicle_images'] as List<dynamic>?) ?? [];
+
+    final images = rawImages
+        .map((item) => VehicleImage.fromJson(Map<String, dynamic>.from(item as Map)))
+        .where((image) => image.url.isNotEmpty)
+        .toList();
+
+    String imageUrl = '';
+
+    if (images.isNotEmpty) {
+      final primary = images.where((image) => image.isPrimary);
+      imageUrl = primary.isNotEmpty ? primary.first.url : images.first.url;
+    }
+
+    final mileage = int.tryParse(json['mileage']?.toString() ?? '') ?? 0;
+    final price = double.tryParse(json['price']?.toString() ?? '')?.round() ?? 0;
+    final year = int.tryParse(json['year']?.toString() ?? '') ?? 0;
+
+    return Kendaraan(
+      id: json['id']?.toString(),
+      kode: json['vehicle_code']?.toString() ?? '',
+      nama: json['title']?.toString() ?? '-',
+      kategori: category['name']?.toString() ?? '-',
+      kategoriId: int.tryParse(category['id']?.toString() ?? '') ?? 0,
+      merek: brand['name']?.toString() ?? '-',
+      modelId: (model['id'] ?? json['model_id'])?.toString() ?? '',
+      namaModel: model['model_name']?.toString() ?? '',
+      harga: price,
+      tahun: year == 0 ? '-' : year.toString(),
+      tahunAngka: year,
+      transmisi: json['transmission']?.toString() ?? '-',
+      kilometer: '${formatAngka(mileage)} km',
+      kilometerAngka: mileage,
+      bahanBakar: json['fuel_type']?.toString() ?? '-',
+      warna: json['color']?.toString() ?? '',
+      kapasitasMesin:
+          int.tryParse(json['engine_capacity']?.toString() ?? '') ?? 0,
+      kondisi: json['vehicle_condition']?.toString() ?? 'good',
+      status: json['status']?.toString() ?? 'available',
+      gambar: imageUrl,
+      daftarGambar: images,
+      deskripsi: json['description']?.toString() ?? '',
+      unggulan: json['is_featured'] == true,
+      nomorMesin: json['engine_number']?.toString() ?? '',
+      nomorRangka: json['chassis_number']?.toString() ?? '',
+      platNomor: json['license_plate']?.toString() ?? '',
+    );
+  }
+
+  String get hargaFormat => 'Rp ${formatAngka(harga)}';
+
+  String get kondisiLabel => kondisiLabelOf(kondisi);
+
+  String get statusLabel => statusLabelOf(status);
+
+  bool get tersedia => status == 'available';
+}
+
+// Daftar nilai yang diterima backend
+const List<String> kKondisiKendaraan = [
+  'excellent',
+  'good',
+  'fair',
+  'needs_repair',
 ];
+
+String kondisiLabelOf(String value) {
+  switch (value) {
+    case 'excellent':
+      return 'Sangat Baik';
+    case 'good':
+      return 'Baik';
+    case 'fair':
+      return 'Cukup';
+    case 'needs_repair':
+      return 'Perlu Perbaikan';
+    default:
+      return value;
+  }
+}
+
+String statusLabelOf(String value) {
+  switch (value) {
+    case 'available':
+      return 'Tersedia';
+    case 'reserved':
+      return 'Dipesan';
+    case 'sold':
+      return 'Terjual';
+    default:
+      return value;
+  }
+}
+
+// Format angka dengan pemisah ribuan (titik).
+String formatAngka(int value) {
+  final text = value.toString();
+  final buffer = StringBuffer();
+
+  for (int i = 0; i < text.length; i++) {
+    buffer.write(text[i]);
+
+    final remaining = text.length - i - 1;
+
+    if (remaining > 0 && remaining % 3 == 0) {
+      buffer.write('.');
+    }
+  }
+
+  return buffer.toString();
+}

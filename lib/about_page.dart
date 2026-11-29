@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'about_us_page.dart';
+import 'theme/app_theme.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -10,15 +11,7 @@ class AboutPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF789449),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'About Application',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
+        title: const Text('About Application'),
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -31,13 +24,13 @@ class AboutPage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF789449),
-                    borderRadius: BorderRadius.circular(24),
+                    color: AppColors.gold,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.directions_car_rounded,
                     size: 65,
-                    color: Colors.white,
+                    color: AppColors.canvas,
                   ),
                 ),
 
@@ -108,8 +101,8 @@ class AboutPage extends StatelessWidget {
                     icon: const Icon(Icons.groups_rounded),
                     label: const Text('ABOUT US'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF789449),
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.canvas,
                       padding: const EdgeInsets.all(18),
                     ),
                   ),

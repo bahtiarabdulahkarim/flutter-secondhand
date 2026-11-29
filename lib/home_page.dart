@@ -1,15 +1,15 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:expandable_page_view/expandable_page_view.dart';
-import 'package:redacted/redacted.dart';
-import 'package:lottie/lottie.dart';
 
+import 'package:flutter/material.dart';
+
+import 'admin/vehicle_form_page.dart';
 import 'detail_page.dart';
-import 'main.dart';
 import 'model/kendaraan_model.dart';
-import 'profile_page.dart';
-import 'about_page.dart';
-import 'chat_page.dart';
+import 'services/api_service.dart';
+import 'services/favorite_store.dart';
+import 'services/session_service.dart';
+import 'theme/app_theme.dart';
+import 'widgets/common.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,87 +19,156 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final TextEditingController _searchController = TextEditingController();
-  final PageController _pageController = PageController();
-  
-  int _currentPage = 0;
-  bool _isAutoPlayActive = true;
-  
-  final int _jumlahBanner = 3;
+  static const int _pageSize = 50;
 
-  // Diubah dari final agar bisa diubah saat filter diklik
+  final TextEditingController _searchController = TextEditingController();
+
+  Timer? _searchDebounce;
+  Timer? _bannerTimer;
+
+  final PageController _bannerController = PageController();
+  int _bannerIndex = 0;
+
+  // Banner promosi di bagian atas beranda
+  static const List<Map<String, String>> _banners = [
+    {
+      'image': 'assets/images/banner.jpg',
+      'label': 'VERIFIED PRE-OWNED SELECTION',
+      'title': 'Koleksi Mobil & Motor Bekas Premium',
+    },
+    {
+      'image': 'assets/images/banner2.jpg',
+      'label': 'PROMO SPESIAL',
+      'title': 'Cicilan Ringan & Garansi Mesin',
+    },
+    {
+      'image': 'assets/images/banner3.jpg',
+      'label': 'LAYANAN TRADE-IN',
+      'title': 'Tukar Tambah Kendaraan Semudah Kilat',
+    },
+  ];
+
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  String? _errorMessage;
+
+  List<Kendaraan> _daftarKendaraan = [];
+
   String _kategoriAktif = 'Semua';
   String _urutanHarga = 'Default';
-  final Set<String> _favoritNama = {};
-  bool _isLoading = true;
+  String _statusAktif = 'available'; // khusus admin / owner
+
+
+  bool get _isStaff => Session.instance.isStaff;
 
   @override
   void initState() {
     super.initState();
 
-    _startAutoPlayLoop();
+    _loadKendaraan();
+    FavoriteStore.instance.load();
+    FavoriteStore.instance.ids.addListener(_onFavoriteChanged);
 
-    // Skeleton loading otomatis hilang setelah 3 detik
-    Future.delayed(const Duration(seconds: 3), () {
+    _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_bannerController.hasClients) return;
+
+      _bannerController.animateToPage(
+        (_bannerIndex + 1) % _banners.length,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    FavoriteStore.instance.ids.removeListener(_onFavoriteChanged);
+    _bannerTimer?.cancel();
+    _bannerController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadKendaraan({bool append = false}) async {
+    if (append) {
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _page = 1;
+      });
+    }
+
+    try {
+      final nextPage = append ? _page + 1 : 1;
+
+      final response = await ApiService.instance.getVehicles(
+        page: nextPage,
+        limit: _pageSize,
+        search: _searchController.text.trim(),
+        status: _isStaff ? _statusAktif : null,
+      );
+
+      final List<dynamic> data = response.data['data'] ?? [];
+
+      final hasil = data
+          .map((item) => Kendaraan.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        _daftarKendaraan = append ? [..._daftarKendaraan, ...hasil] : hasil;
+        _page = nextPage;
+        _hasMore = hasil.length >= _pageSize;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    } catch (error) {
       if (!mounted) return;
 
       setState(() {
         _isLoading = false;
+        _isLoadingMore = false;
+        _errorMessage = ApiService.errorMessage(error);
       });
-    });
-  }
-
-  void _startAutoPlayLoop() async {
-    while (_isAutoPlayActive && mounted) {
-      await Future.delayed(const Duration(seconds: 4));
-      if (!_isAutoPlayActive || !mounted) break;
-
-      if (_pageController.hasClients) {
-        _currentPage = (_currentPage + 1) % _jumlahBanner;
-        await _pageController.animateToPage(
-          _currentPage,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
-        );
-      }
     }
   }
 
-  @override
-    void dispose() {
-      _isAutoPlayActive = false;
-      _searchController.dispose();
-      _pageController.dispose();
-      super.dispose();
-    }
+  void _onFavoriteChanged() {
+    if (mounted) setState(() {});
+  }
 
-  void _toggleFavorit(String nama) {
-    setState(() {
-      if (_favoritNama.contains(nama)) {
-        _favoritNama.remove(nama);
-      } else {
-        _favoritNama.add(nama);
-      }
-    });
+  Future<void> _toggleFavorit(Kendaraan k) async {
+    final id = k.id;
+    if (id == null) return;
+
+    final error = await FavoriteStore.instance.toggle(id);
+
+    if (error != null && mounted) {
+      showSnack(context, error, error: true);
+    }
+  }
+
+  void _onSearchChanged(String _) {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 450), _loadKendaraan);
   }
 
   List<Kendaraan> get _kendaraanTampil {
-    final query = _searchController.text.toLowerCase().trim();
-
-    final hasil = daftarKendaraan.where((kendaraan) {
-      final cocokKategori = switch (_kategoriAktif) {
+    final hasil = _daftarKendaraan.where((k) {
+      return switch (_kategoriAktif) {
         'Semua' => true,
-        'Unggulan' => kendaraan.unggulan,
-        'Favorit' => _favoritNama.contains(kendaraan.nama),
-        _ => kendaraan.kategori.toLowerCase() == _kategoriAktif.toLowerCase(),
+        'Unggulan' => k.unggulan,
+        'Favorit' => FavoriteStore.instance.contains(k.id),
+        _ => k.kategori.toLowerCase() == _kategoriAktif.toLowerCase(),
       };
-
-      final cocokPencarian =
-          kendaraan.nama.toLowerCase().contains(query) ||
-          kendaraan.tahun.toLowerCase().contains(query) ||
-          kendaraan.transmisi.toLowerCase().contains(query);
-
-      return cocokKategori && cocokPencarian;
     }).toList();
 
     if (_urutanHarga == 'Termurah') {
@@ -111,801 +180,461 @@ class _HomePageState extends State<HomePage> {
     return hasil;
   }
 
+  Future<void> _openForm({Kendaraan? kendaraan}) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => VehicleFormPage(kendaraan: kendaraan)),
+    );
+
+    if (changed == true) _loadKendaraan();
+  }
+
+  Future<void> _openDetail(Kendaraan k) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => DetailPage(kendaraan: k)),
+    );
+
+
+    if (changed == true) _loadKendaraan();
+  }
+
+  Future<void> _changeStatus(Kendaraan k, String status) async {
+    try {
+      await ApiService.instance.updateVehicle(k.id!, {'status': status});
+
+      if (!mounted) return;
+
+      showSnack(context, 'Status ${k.nama} diubah menjadi ${statusLabelOf(status)}');
+      _loadKendaraan();
+    } catch (error) {
+      if (!mounted) return;
+      showSnack(context, ApiService.errorMessage(error), error: true);
+    }
+  }
+
+  Future<void> _delete(Kendaraan k) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Hapus unit?',
+      message: '${k.nama} akan dihapus dari katalog.',
+      confirmLabel: 'Hapus',
+      danger: true,
+    );
+
+    if (!ok || !mounted) return;
+
+    try {
+      await ApiService.instance.deleteVehicle(k.id!);
+
+      if (!mounted) return;
+
+      showSnack(context, 'Unit berhasil dihapus');
+      _loadKendaraan();
+    } catch (error) {
+      if (!mounted) return;
+      showSnack(context, ApiService.errorMessage(error), error: true);
+    }
+  }
+
+  Widget _staffMenu(Kendaraan k) {
+    return PopupMenuButton<String>(
+      tooltip: 'Kelola unit',
+      color: AppColors.surfaceElevated,
+      icon: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.canvas.withValues(alpha: 0.6),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.more_horiz_rounded, size: 18),
+      ),
+      onSelected: (value) {
+        switch (value) {
+          case 'edit':
+            _openForm(kendaraan: k);
+          case 'delete':
+            _delete(k);
+          default:
+            _changeStatus(k, value);
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 'edit', child: Text('Edit unit')),
+        if (k.status != 'available')
+          const PopupMenuItem(value: 'available', child: Text('Tandai Tersedia')),
+        if (k.status != 'reserved')
+          const PopupMenuItem(value: 'reserved', child: Text('Tandai Dipesan')),
+        if (k.status != 'sold')
+          const PopupMenuItem(value: 'sold', child: Text('Tandai Terjual')),
+        const PopupMenuDivider(),
+        const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+      ],
+    );
+  }
+
+  Widget _bannerSlide(Map<String, String> data, double width) {
+    final height = width < 600 ? 180.0 : 240.0;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            data['image']!,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: AppColors.surfaceElevated,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 32),
+              child: Icon(
+                Icons.directions_car_filled_outlined,
+                size: height * 0.5,
+                color: AppColors.hairlineGold,
+              ),
+            ),
+          ),
+          // Lapisan gelap agar teks tetap terbaca di mode terang maupun gelap
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.black.withValues(alpha: 0.78),
+                  Colors.black.withValues(alpha: 0.25),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(width < 600 ? 22 : 38),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  data['label']!,
+                  style: AppText.label(color: const Color(0xFFD8BC79)),
+                ),
+                const SizedBox(height: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Text(
+                    data['title']!,
+                    style: AppText.display(
+                      width < 600 ? 22 : 32,
+                      color: const Color(0xFFF4F0E8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _promoBanner(double width) {
+    final height = width < 600 ? 180.0 : 240.0;
+
+    return Column(
+      children: [
+        SizedBox(
+          height: height,
+          child: PageView.builder(
+            controller: _bannerController,
+            itemCount: _banners.length,
+            onPageChanged: (i) => setState(() => _bannerIndex = i),
+            itemBuilder: (_, i) => _bannerSlide(_banners[i], width),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_banners.length, (i) {
+            final active = i == _bannerIndex;
+
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 22 : 8,
+              height: 4,
+              decoration: BoxDecoration(
+                color: active ? AppColors.gold : AppColors.hairlineStrong,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+        labelStyle: AppText.body(
+          13,
+          color: selected ? AppColors.goldLight : AppColors.textMuted,
+        ),
+        side: BorderSide(
+          color: selected ? AppColors.gold : AppColors.hairline,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final tampil = _kendaraanTampil;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 16,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF789449),
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.gold,
+                borderRadius: BorderRadius.circular(4),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.directions_car_filled_rounded,
-                size: 20,
-                color: Colors.white,
+                size: 18,
+                color: AppColors.canvas,
               ),
             ),
             const SizedBox(width: 10),
-            const Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'SECONDHAND MOTORS',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
+            Flexible(
+              child: Text(
+                'SECONDHAND',
+                overflow: TextOverflow.ellipsis,
+                style: AppText.display(17, weight: FontWeight.w700),
               ),
             ),
           ],
         ),
-        actions: [
-
-          // Tombol Chat
-          IconButton(
-            tooltip: 'Chat Admin',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ChatPage()),
-              );
-            },
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-          ),
-          // Tombol Dark Mode
-
-          IconButton(
-            tooltip: AppTheme.isDark ? 'Mode Terang' : 'Mode Gelap',
-            onPressed: AppTheme.toggle,
-            icon: Icon(
-              AppTheme.isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: TextButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AboutPage()),
-                );
-              },
-              icon: const Icon(Icons.info_outline_rounded, size: 18),
-              label: const Text('About'),
-              style: TextButton.styleFrom(
-                foregroundColor: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 14, left: 4),
-            child: TextButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfilePage()),
-                );
-              },
-              icon: const Icon(Icons.person_outline_rounded, size: 18),
-              label: const Text('Profil'),
-              style: TextButton.styleFrom(
-                foregroundColor: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ],
       ),
+      floatingActionButton: _isStaff
+          ? FloatingActionButton.extended(
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(
+                'Tambah Unit',
+                style: AppText.body(14, weight: FontWeight.w700, color: AppColors.canvas),
+              ),
+            )
+          : null,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final columns = width >= 1100
-                ? 4
-                : width >= 750
-                ? 3
-                : 2;
-
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      width < 600 ? 18 : 32,
-                      16,
-                      width < 600 ? 18 : 32,
-                      18,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // --- Banner Bergambar & Auto-Play Dinamis ---
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            MouseRegion(
-                              onEnter: (_) => setState(() => _isAutoPlayActive = false),
-                              onExit: (_) {
-                                setState(() => _isAutoPlayActive = true);
-                                _startAutoPlayLoop();
-                              },
-                              child: GestureDetector(
-                                onTapDown: (_) => setState(() => _isAutoPlayActive = false),
-                                child: ExpandablePageView(
-                                  controller: _pageController,
-                                  onPageChanged: (index) {
-                                    setState(() {
-                                      _currentPage = index;
-                                    });
-                                  },
-                                  children: [
-                                    // BANNER 1
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(24),
-                                      child: Stack(
-                                        children: [
-                                          Image.asset(
-                                            'assets/images/banner.jpg',
-                                            width: double.infinity,
-                                            height: 180,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) =>
-                                                Container(height: 180, color: isDark ? const Color(0xFF1D2219) : const Color(0xFF1A1E17)),
-                                          ),
-                                          Container(
-                                            width: double.infinity,
-                                            height: 180,
-                                            color: Colors.black.withValues(alpha: 0.45),
-                                            padding: EdgeInsets.all(width < 600 ? 24 : 34),
-                                            child: const Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  'VERIFIED PRE-OWNED SELECTION',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Color(0xFFB6D477),
-                                                  ),
-                                                ),
-                                                SizedBox(height: 8),
-                                                Text(
-                                                  'Koleksi Mobil & Motor Bekas Premium',
-                                                  style: TextStyle(
-                                                    fontSize: 22,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // BANNER 2
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(24),
-                                      child: Stack(
-                                        children: [
-                                          Image.asset(
-                                            'assets/images/banner2.jpg',
-                                            width: double.infinity,
-                                            height: 180,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) =>
-                                                Container(height: 180, color: const Color(0xFF789449)),
-                                          ),
-                                          Container(
-                                            width: double.infinity,
-                                            height: 180,
-                                            color: Colors.black.withValues(alpha: 0.45),
-                                            padding: EdgeInsets.all(width < 600 ? 24 : 34),
-                                            child: const Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  'PROMO SPESIAL',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Colors.white70,
-                                                  ),
-                                                ),
-                                                SizedBox(height: 8),
-                                                Text(
-                                                  'Cicilan Ringan & Garansi Mesin',
-                                                  style: TextStyle(
-                                                    fontSize: 22,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // BANNER 3
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(24),
-                                      child: Stack(
-                                        children: [
-                                          Image.asset(
-                                            'assets/images/banner3.jpg',
-                                            width: double.infinity,
-                                            height: 180,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) =>
-                                                Container(height: 180, color: const Color(0xFF2C3E50)),
-                                          ),
-                                          Container(
-                                            width: double.infinity,
-                                            height: 180,
-                                            color: Colors.black.withValues(alpha: 0.45),
-                                            padding: EdgeInsets.all(width < 600 ? 24 : 34),
-                                            child: const Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  'LAYANAN TRADE-IN',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Color(0xFFB6D477),
-                                                  ),
-                                                ),
-                                                SizedBox(height: 8),
-                                                Text(
-                                                  'Tukar Tambah Kendaraan Semudah Kilat',
-                                                  style: TextStyle(
-                                                    fontSize: 22,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(_jumlahBanner, (index) {
-                                return AnimatedContainer(
-                                  duration: const Duration(milliseconds: 300),
-                                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                                  width: _currentPage == index ? 20 : 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: _currentPage == index
-                                        ? const Color(0xFF789449)
-                                        : theme.colorScheme.outlineVariant
-                                            .withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 22),
-
-                        // Search & Sorting Bar
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _searchController,
-                                onChanged: (_) => setState(() {}),
-                                decoration: InputDecoration(
-                                  hintText: 'Cari merek, tipe, atau model...',
-                                  prefixIcon: const Icon(Icons.search_rounded),
-                                  suffixIcon: _searchController.text.isNotEmpty
-                                      ? IconButton(
-                                          onPressed: () {
-                                            _searchController.clear();
-                                            setState(() {});
-                                          },
-                                          icon: const Icon(Icons.close_rounded),
-                                        )
-                                      : null,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            PopupMenuButton<String>(
-                              tooltip: 'Urutkan Harga',
-                              initialValue: _urutanHarga,
-                              onSelected: (val) =>
-                                  setState(() => _urutanHarga = val),
-                              itemBuilder: (context) => [
-                                const PopupMenuItem(
-                                  value: 'Default',
-                                  child: Text('Urutan Standar'),
-                                ),
-                                const PopupMenuItem(
-                                  value: 'Termurah',
-                                  child: Text('Harga Termurah'),
-                                ),
-                                const PopupMenuItem(
-                                  value: 'Termahal',
-                                  child: Text('Harga Tertinggi'),
-                                ),
-                              ],
-                              child: Container(
-                                height: 52,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: theme.cardColor,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: theme.colorScheme.outlineVariant
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.tune_rounded, size: 20),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Filter Kategori Chips
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _buildChip('Semua', Icons.grid_view_rounded, theme),
-                              const SizedBox(width: 8),
-                              _buildChip('Mobil', Icons.directions_car_filled_rounded, theme),
-                              const SizedBox(width: 8),
-                              _buildChip('Motor', Icons.two_wheeler_rounded, theme),
-                              const SizedBox(width: 8),
-                              _buildChip('Unggulan', Icons.verified_rounded, theme),
-                              const SizedBox(width: 8),
-                              _buildChip('Favorit (${_favoritNama.length})', Icons.favorite_rounded, theme, keyName: 'Favorit'),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        Row(
-                          children: [
-                            const Text(
-                              'Daftar Kendaraan',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              '${_kendaraanTampil.length} unit',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                if (!_isLoading && _kendaraanTampil.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 30,
-                      ),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: 200,
-                              child: Lottie.asset(
-                                'assets/animations/no_search_results.json',
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Kendaraan Tidak Ditemukan',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Maaf, kendaraan yang kamu cari belum tersedia.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                setState(() {
-                                  _searchController.clear();
-                                  _kategoriAktif = 'Semua';
-                                  _urutanHarga = 'Default';
-                                });
-                              },
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Reset Pencarian'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF789449),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 14,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      width < 600 ? 18 : 32,
-                      0,
-                      width < 600 ? 18 : 32,
-                      32,
-                    ),
-                    sliver: SliverGrid(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final daftarUntukDitampilkan = _isLoading
-                            ? daftarKendaraan
-                            : _kendaraanTampil;
-
-                        if (daftarUntukDitampilkan.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-
-                        final kendaraan =
-                            daftarUntukDitampilkan[index %
-                                daftarUntukDitampilkan.length];
-
-                        final isFav = _favoritNama.contains(kendaraan.nama);
-
-                        return ShowroomCard(
-                          kendaraan: kendaraan,
-                          isFavorite: isFav,
-                          isLoading: _isLoading,
-                          onFavoriteToggle: () => _toggleFavorit(kendaraan.nama),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DetailPage(kendaraan: kendaraan),
-                              ),
-                            );
-                          },
-                        ).redacted(
-                          context: context,
-                          redact: _isLoading,
-                          configuration: RedactedConfiguration(
-                            animationDuration: const Duration(milliseconds: 1500),
-                          ),
-                        );
-                      }, childCount: _isLoading ? 6 : _kendaraanTampil.length),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: width < 420 ? 0.65 : 0.74,
-                      ),
-                    ),
-                  ),
-              ],
-            );
+        child: RefreshIndicator(
+          color: AppColors.gold,
+          backgroundColor: AppColors.surfaceElevated,
+          onRefresh: () async {
+            await Future.wait([_loadKendaraan(), FavoriteStore.instance.load()]);
           },
-        ),
-      ),
-    );
-  }
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final margin = width < 700 ? 16.0 : 40.0;
+              final gap = width < 700 ? 12.0 : 24.0;
+              final columns = width >= 1100 ? 3 : (width >= 700 ? 2 : 1);
+              final colWidth =
+                  (width - margin * 2 - gap * (columns - 1)) / columns;
+              final cardHeight = colWidth * 10 / 16 + 178;
 
-  Widget _buildChip(
-    String label,
-    IconData icon,
-    ThemeData theme, {
-    String? keyName,
-  }) {
-    final val = keyName ?? label;
-    final selected = _kategoriAktif == val;
-
-    return ChoiceChip(
-      avatar: Icon(
-        icon,
-        size: 16,
-        color: selected ? Colors.white : theme.colorScheme.onSurfaceVariant,
-      ),
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) {
-        setState(() {
-          _kategoriAktif = val;
-          _isLoading = true;
-        });
-
-        Future.delayed(const Duration(milliseconds: 700), () {
-          if (!mounted) return;
-
-          setState(() {
-            _isLoading = false;
-          });
-        });
-      },
-      selectedColor: const Color(0xFF789449),
-      backgroundColor: theme.cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      side: BorderSide(
-        color: selected
-            ? Colors.transparent
-            : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-      ),
-      labelStyle: TextStyle(
-        fontWeight: FontWeight.w700,
-        fontSize: 13,
-        color: selected ? Colors.white : theme.colorScheme.onSurface,
-      ),
-    );
-  }
-}
-
-class ShowroomCard extends StatelessWidget {
-  final Kendaraan kendaraan;
-  final bool isFavorite;
-  final bool isLoading;
-  final VoidCallback onFavoriteToggle;
-  final VoidCallback onTap;
-
-  const ShowroomCard({
-    super.key,
-    required this.kendaraan,
-    required this.isFavorite,
-    required this.isLoading,
-    required this.onFavoriteToggle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : Colors.black.withValues(alpha: 0.05),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 11,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Hero(
-                      tag: 'veh-${kendaraan.nama}',
-                      child: Image.asset(
-                        kendaraan.gambar,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Container(
-                          color: const Color(0xFFEEF0E9),
-                        ),
-                      ).redacted(
-                        context: context,
-                        redact: isLoading,
-                      ),
-                    ),
-
-                    // Badge Certified
-                    if (!isLoading)
-                      Positioned(
-                        top: 10,
-                        left: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(margin, 8, margin, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _promoBanner(width),
+                          const SizedBox(height: 24),
+                          Row(
                             children: [
-                              Icon(
-                                Icons.verified_rounded,
-                                size: 11,
-                                color: Color(0xFFB6D477),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  onChanged: _onSearchChanged,
+                                  decoration: InputDecoration(
+                                    hintText: 'Cari merek, tipe, atau model...',
+                                    prefixIcon: const Icon(Icons.search_rounded),
+                                    suffixIcon: _searchController.text.isNotEmpty
+                                        ? IconButton(
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              _onSearchChanged('');
+                                            },
+                                            icon: const Icon(Icons.close_rounded),
+                                          )
+                                        : null,
+                                  ),
+                                ),
                               ),
-                              SizedBox(width: 3),
-                              Text(
-                                'SM CERTIFIED',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w900,
+                              const SizedBox(width: 10),
+                              PopupMenuButton<String>(
+                                tooltip: 'Urutkan harga',
+                                color: AppColors.surfaceElevated,
+                                initialValue: _urutanHarga,
+                                onSelected: (v) => setState(() => _urutanHarga = v),
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(value: 'Default', child: Text('Urutan standar')),
+                                  PopupMenuItem(value: 'Termurah', child: Text('Harga termurah')),
+                                  PopupMenuItem(value: 'Termahal', child: Text('Harga termahal')),
+                                ],
+                                child: Container(
+                                  height: 48,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: AppColors.hairlineStrong),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.swap_vert_rounded, size: 18),
+                                      SizedBox(width: 6),
+                                      Text('Urutkan'),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-
-                    // Tombol Favorit
-                    if (!isLoading)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: onFavoriteToggle,
-                            child: Padding(
-                              padding: const EdgeInsets.all(7),
-                              child: Icon(
-                                isFavorite
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                size: 16,
-                                color: isFavorite
-                                    ? const Color(0xFFFF5252)
-                                    : Colors.white,
+                          const SizedBox(height: 14),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final label in const [
+                                  'Semua',
+                                  'Mobil',
+                                  'Motor',
+                                  'Unggulan',
+                                  'Favorit',
+                                ])
+                                  _chip(
+                                    label,
+                                    _kategoriAktif == label,
+                                    () => setState(() => _kategoriAktif = label),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (_isStaff) ...[
+                            const SizedBox(height: 14),
+                            const SectionLabel('Status unit (admin)'),
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final entry in const {
+                                    'available': 'Tersedia',
+                                    'reserved': 'Dipesan',
+                                    'sold': 'Terjual',
+                                    'all': 'Semua',
+                                  }.entries)
+                                    _chip(entry.value, _statusAktif == entry.key, () {
+                                      setState(() => _statusAktif = entry.key);
+                                      _loadKendaraan();
+                                    }),
+                                ],
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              Expanded(
-                flex: 10,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'LUXURY LINE • ${kendaraan.tahun}',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.5,
-                        ),
-                      ).redacted(
-                        context: context,
-                        redact: isLoading,
-                      ),
-
-                      const SizedBox(height: 3),
-
-                      Text(
-                        kendaraan.nama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ).redacted(
-                        context: context,
-                        redact: isLoading,
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      Text(
-                        kendaraan.hargaFormat,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF789449),
-                        ),
-                      ).redacted(
-                        context: context,
-                        redact: isLoading,
-                      ),
-
-                      const Spacer(),
-
-                      const Divider(height: 10, thickness: 0.5),
-
-                      Row(
-                        children: [
+                          ],
+                          const SizedBox(height: 20),
                           Text(
-                            '${kendaraan.kilometer} • ${kendaraan.transmisi}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            '${tampil.length} UNIT DITEMUKAN',
+                            style: AppText.label(),
                           ),
-                          const Spacer(),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 14,
-                          ),
+                          const SizedBox(height: 14),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ],
+                  if (_isLoading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_errorMessage != null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Gagal memuat katalog',
+                        message: _errorMessage,
+                        action: FilledButton(
+                          onPressed: _loadKendaraan,
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ),
+                    )
+                  else if (tampil.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: 'Unit tidak ditemukan',
+                        message: 'Coba ubah kata kunci atau filter pencarian.',
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: margin),
+                      sliver: SliverGrid(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: gap,
+                          mainAxisSpacing: gap,
+                          mainAxisExtent: cardHeight,
+                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final k = tampil[index];
+
+                          return VehicleCard(
+                            kendaraan: k,
+                            favorit: FavoriteStore.instance.contains(k.id),
+                            onTap: () => _openDetail(k),
+                            onFavorite: () => _toggleFavorit(k),
+                            staffMenu: _isStaff ? _staffMenu(k) : null,
+                          );
+                        }, childCount: tampil.length),
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
+                      child: _hasMore && !_isLoading
+                          ? Center(
+                              child: OutlinedButton(
+                                onPressed: _isLoadingMore
+                                    ? null
+                                    : () => _loadKendaraan(append: true),
+                                child: Text(
+                                  _isLoadingMore ? 'Memuat...' : 'Muat lebih banyak',
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
