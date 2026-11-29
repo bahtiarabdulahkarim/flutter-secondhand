@@ -14,9 +14,39 @@ router.get(
   authorizeRoles("admin", "owner"),
   async (req, res) => {
   try {
+    const parseDate = (v: unknown, endOfDay = false) => {
+      if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+      const d = new Date(`${v}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+
+    if (
+      (req.query.from !== undefined && !parseDate(req.query.from)) ||
+      (req.query.to !== undefined && !parseDate(req.query.to, true))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Format tanggal harus YYYY-MM-DD (parameter from / to)",
+      });
+    }
+
+    const fromDate = parseDate(req.query.from);
+    const toDate = parseDate(req.query.to, true);
+
+    const vpPage = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+    const vpLimit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? "50"), 10) || 50));
+
     const transactions = await prisma.transactions.findMany({
       where: {
         status: "completed",
+        ...(fromDate || toDate
+          ? {
+              transaction_date: {
+                ...(fromDate ? { gte: fromDate } : {}),
+                ...(toDate ? { lte: toDate } : {}),
+              },
+            }
+          : {}),
       },
       include: {
         transaction_items: true,
@@ -189,7 +219,22 @@ router.get(
           ? "incomplete"
           : "complete",
 
-        vehicle_profits: vehicleProfits,
+        period: {
+          from: fromDate ? fromDate.toISOString() : null,
+          to: toDate ? toDate.toISOString() : null,
+        },
+
+        vehicle_profits: vehicleProfits.slice(
+          (vpPage - 1) * vpLimit,
+          vpPage * vpLimit
+        ),
+
+        vehicle_profits_pagination: {
+          page: vpPage,
+          limit: vpLimit,
+          total: vehicleProfits.length,
+          total_pages: Math.max(1, Math.ceil(vehicleProfits.length / vpLimit)),
+        },
       },
     });
   } catch (error) {

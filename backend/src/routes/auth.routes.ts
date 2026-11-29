@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../config/database.js";
 import {
   verifyFirebaseToken,
+  verifyFirebaseTokenOnly,
   type AuthenticatedRequest,
 } from "../middlewares/auth.middleware.js";
 
@@ -66,17 +67,31 @@ function serializeBigInt(value: any): any {
 // Jika sudah ada → update last_login_at.
 // ==========================================
 
+
 router.post(
   "/auth/sync",
-  verifyFirebaseToken,
+  verifyFirebaseTokenOnly,
   async (req: AuthenticatedRequest, res) => {
     try {
-      const firebaseUid = req.user!.uid;
-      const firebaseEmail = req.user!.email;
-      const firebaseName = req.user!.full_name;
+      // Ambil identitas dari token Firebase
+      const firebaseUser = req.firebaseUser!;
 
+const firebaseUid = firebaseUser.uid;
+const firebaseEmail = firebaseUser.email;
+const firebaseName = firebaseUser.full_name;
+
+// Pastikan email Firebase tersedia dan sudah terverifikasi
+if (!firebaseEmail || !firebaseUser.email_verified) {
+  return res.status(403).json({
+    success: false,
+    message: "Email harus tersedia dan terverifikasi sebelum sinkronisasi",
+  });
+}
+      // Cari berdasarkan Firebase UID
       let dbUser = await prisma.users.findUnique({
-        where: { firebase_uid: firebaseUid },
+        where: {
+          firebase_uid: firebaseUid,
+        },
         include: {
           user_roles_user_roles_user_idTousers: {
             include: { roles: true },
@@ -84,16 +99,50 @@ router.post(
         },
       });
 
+      let isNewUser = false;
+
+      // Jika UID belum terdaftar, cari berdasarkan email
       if (!dbUser) {
-        // Coba cari berdasarkan email (misalnya user sudah ada tapi belum link Firebase)
         const existingByEmail = await prisma.users.findUnique({
-          where: { email: firebaseEmail },
+          where: {
+            email: firebaseEmail,
+          },
         });
 
         if (existingByEmail) {
-          // Link Firebase UID ke akun yang sudah ada
+          // Jangan hubungkan akun yang sudah tidak aktif
+          if (!existingByEmail.is_active || existingByEmail.deleted_at !== null) {
+  return res.status(403).json({
+    success: false,
+    message: "Akun tidak aktif atau telah dihapus",
+  });
+}
+          if (
+            !existingByEmail.is_active ||
+            existingByEmail.deleted_at !== null
+          ) {
+            return res.status(403).json({
+              success: false,
+              message: "Akun tidak aktif atau telah dihapus",
+            });
+          }
+
+          // Jangan mengambil alih akun Firebase lain
+          if (
+            existingByEmail.firebase_uid &&
+            existingByEmail.firebase_uid !== firebaseUid
+          ) {
+            return res.status(409).json({
+              success: false,
+              message: "Email sudah terhubung dengan akun lain",
+            });
+          }
+
+          // Hubungkan akun lama dengan Firebase
           dbUser = await prisma.users.update({
-            where: { email: firebaseEmail },
+            where: {
+              id: existingByEmail.id,
+            },
             data: {
               firebase_uid: firebaseUid,
               last_login_at: new Date(),
@@ -105,29 +154,35 @@ router.post(
             },
           });
         } else {
-          // Buat akun baru
-          // Cari role "user" sebagai default
+          // Cari role default user
           const userRole = await prisma.roles.findFirst({
-            where: { role_name: "user" },
+            where: {
+              role_name: "user",
+            },
           });
 
+          if (!userRole) {
+            return res.status(500).json({
+              success: false,
+              message: "Role user belum tersedia di database",
+            });
+          }
+
+          // Buat akun baru
           dbUser = await prisma.users.create({
             data: {
               firebase_uid: firebaseUid,
               email: firebaseEmail,
-              full_name: firebaseName || firebaseEmail.split("@")[0],
-              password_hash: "", // Tidak digunakan karena auth lewat Firebase
+              full_name:
+                firebaseName || firebaseEmail.split("@")[0],
+              password_hash: "",
               is_active: true,
               last_login_at: new Date(),
-              ...(userRole
-                ? {
-                    user_roles_user_roles_user_idTousers: {
-                      create: {
-                        role_id: userRole.id,
-                      },
-                    },
-                  }
-                : {}),
+              user_roles_user_roles_user_idTousers: {
+                create: {
+                  role_id: userRole.id,
+                },
+              },
             },
             include: {
               user_roles_user_roles_user_idTousers: {
@@ -136,43 +191,50 @@ router.post(
             },
           });
 
-          // Catat aktivitas registrasi
-          await prisma.activity_logs.create({
-            data: {
-              ip_address: req.ip || null,
-              user_agent: req.get("user-agent") || null,
-              user_id: dbUser.id,
-              action: "register",
-              entity_type: "user",
-              entity_id: dbUser.id,
-              new_values: {
-                email: dbUser.email,
-                full_name: dbUser.full_name,
-              },
-            },
-          });
+          isNewUser = true;
         }
       } else {
-        // Update last_login_at
-        await prisma.users.update({
-          where: { id: dbUser.id },
-          data: { last_login_at: new Date() },
-        });
+        // Pastikan akun yang ditemukan masih aktif
+        if (!dbUser.is_active || dbUser.deleted_at !== null) {
+          return res.status(403).json({
+            success: false,
+            message: "Akun tidak aktif atau telah dihapus",
+          });
+        }
 
-        // Catat aktivitas login
-        await prisma.activity_logs.create({
+        // Perbarui waktu login
+        dbUser = await prisma.users.update({
+          where: {
+            id: dbUser.id,
+          },
           data: {
-            ip_address: req.ip || null,
-            user_agent: req.get("user-agent") || null,
-            user_id: dbUser.id,
-            action: "login",
-            entity_type: "user",
-            entity_id: dbUser.id,
-            new_values: { method: "firebase" },
+            last_login_at: new Date(),
+          },
+          include: {
+            user_roles_user_roles_user_idTousers: {
+              include: { roles: true },
+            },
           },
         });
       }
 
+      // Catat aktivitas
+      await prisma.activity_logs.create({
+        data: {
+          ip_address: req.ip || null,
+          user_agent: req.get("user-agent") || null,
+          user_id: dbUser.id,
+          action: isNewUser ? "register" : "login",
+          entity_type: "user",
+          entity_id: dbUser.id,
+          new_values: {
+            email: dbUser.email,
+            method: "firebase",
+          },
+        },
+      });
+
+      // Ambil role
       const roles =
         dbUser.user_roles_user_roles_user_idTousers.map(
           (ur) => ur.roles.role_name
@@ -181,10 +243,10 @@ router.post(
       return res.status(200).json({
         success: true,
         message: "Sinkronisasi akun berhasil",
-        data: {
+        data: serializeBigInt({
           ...sanitizeUser(dbUser),
           roles,
-        },
+        }),
       });
     } catch (error) {
       console.error("AUTH SYNC ERROR:", error);
@@ -196,6 +258,7 @@ router.post(
     }
   }
 );
+  
 
 // ==========================================
 // GET /api/v1/me
@@ -236,11 +299,10 @@ router.get(
       return res.status(200).json({
         success: true,
         message: "Profil berhasil diambil",
-        data: {
-          ...sanitizeUser(dbUser),
-          roles,
-          addresses: serializeBigInt(dbUser.user_addresses),
-        },
+        data: serializeBigInt({
+  ...sanitizeUser(dbUser),
+  roles,
+}),
       });
     } catch (error) {
       console.error("GET ME ERROR:", error);

@@ -3,9 +3,28 @@ import { Router, type Request } from "express";
 import { prisma } from "../config/database.js";
 import {
   verifyFirebaseToken,
+  optionalFirebaseToken,
+  isStaff,
   authorizeRoles,
 } from "../middlewares/auth.middleware.js";
 import type { AuthenticatedRequest } from "../middlewares/auth.middleware.js";
+
+// Field yang tidak boleh terlihat oleh publik / customer
+const SENSITIVE_VEHICLE_FIELDS = [
+  "engine_number",
+  "chassis_number",
+  "license_plate",
+  "created_by",
+  "updated_by",
+  "deleted_at",
+];
+
+function sanitizePublicVehicle(vehicle: any) {
+  if (!vehicle || typeof vehicle !== "object") return vehicle;
+  const copy = { ...vehicle };
+  for (const field of SENSITIVE_VEHICLE_FIELDS) delete copy[field];
+  return copy;
+}
 
 const router = Router();
 
@@ -73,7 +92,7 @@ function serializeBigInt(value: any): any {
 // PUBLIC
 // ==========================================
 
-router.get("/", async (req, res) => {
+router.get("/", optionalFirebaseToken, async (req: AuthenticatedRequest, res) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
 
@@ -262,9 +281,20 @@ router.get("/", async (req, res) => {
             ? { created_at: "asc" as const }
             : { created_at: "desc" as const };
 
+    // Publik hanya melihat unit "available". Admin/owner boleh ?status=available|reserved|sold|all
+    const requestedStatus =
+      typeof req.query.status === "string" ? req.query.status.trim().toLowerCase() : "";
+
+    const statusFilter =
+      isStaff(req) && ["available", "reserved", "sold", "all"].includes(requestedStatus)
+        ? requestedStatus === "all"
+          ? {}
+          : { status: requestedStatus }
+        : { status: "available" };
+
     const where = {
       deleted_at: null,
-      status: "available",
+      ...statusFilter,
 
       AND: [
         ...(search
@@ -362,7 +392,10 @@ router.get("/", async (req, res) => {
       prisma.vehicles.count({ where }),
     ]);
 
-    const vehicleData = serializeBigInt(vehicles);
+    const serializedVehicles = serializeBigInt(vehicles);
+    const vehicleData = isStaff(req)
+      ? serializedVehicles
+      : serializedVehicles.map(sanitizePublicVehicle);
     const totalPages = Math.ceil(total / limit);
 
     return res.status(200).json({
@@ -1013,6 +1046,21 @@ router.patch(
         data.vehicle_condition = condition;
       }
 
+      if (hasField("status")) {
+        const allowedVehicleStatuses = ["available", "reserved", "sold"];
+
+        if (
+          typeof body.status !== "string" ||
+          !allowedVehicleStatuses.includes(body.status)
+        ) {
+          throw new InputValidationError(
+            `status harus salah satu dari: ${allowedVehicleStatuses.join(", ")}`
+          );
+        }
+
+        data.status = body.status;
+      }
+
       if (hasField("is_featured")) {
         if (typeof body.is_featured !== "boolean") {
           throw new InputValidationError(
@@ -1549,7 +1597,7 @@ router.put(
 // PUBLIC
 // ==========================================
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", optionalFirebaseToken, async (req: AuthenticatedRequest, res) => {
   try {
     const vehicleId = String(req.params.id);
 
@@ -1591,7 +1639,10 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    const vehicleData = serializeBigInt(vehicle);
+    const serializedVehicle = serializeBigInt(vehicle);
+    const vehicleData = isStaff(req)
+      ? serializedVehicle
+      : sanitizePublicVehicle(serializedVehicle);
 
     return res.status(200).json({
       success: true,

@@ -1,7 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'about_us_page.dart';
+import 'admin/user_admin_page.dart';
+import 'admin/vehicle_form_page.dart';
 import 'main.dart';
+import 'services/session_service.dart';
+import 'test_drive_page.dart';
+import 'theme/app_theme.dart';
+import 'widgets/common.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -16,382 +23,259 @@ class _ProfilePageState extends State<ProfilePage> {
   User? get _user => FirebaseAuth.instance.currentUser;
 
   String get _displayName {
+    final fromSession = Session.instance.current?.name.trim();
+
+    if (fromSession != null && fromSession.isNotEmpty) return fromSession;
+
     final name = _user?.displayName?.trim();
-    if (name != null && name.isNotEmpty) {
-      return name;
-    }
+
+    if (name != null && name.isNotEmpty) return name;
 
     final email = _user?.email;
-    if (email != null && email.isNotEmpty) {
-      return email.split('@').first;
-    }
+
+    if (email != null && email.isNotEmpty) return email.split('@').first;
 
     return 'Pengguna SecondHand';
   }
 
   String get _initial {
     final name = _displayName.trim();
+
     return name.isEmpty ? 'S' : name[0].toUpperCase();
   }
 
   Future<void> _logout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Text(
-            'Keluar dari akun?',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          content: const Text(
-            'Kamu perlu login kembali untuk mengakses katalog SecondHand.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
-              ),
-              child: const Text('Logout'),
-            ),
-          ],
-        );
-      },
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Keluar dari akun?',
+      message: 'Kamu perlu login kembali untuk mengakses katalog SecondHand.',
+      confirmLabel: 'Logout',
+      danger: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _isLoggingOut = true);
 
     try {
       await FirebaseAuth.instance.signOut();
+
       if (!mounted) return;
+
       Navigator.of(context).popUntil((route) => route.isFirst);
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal logout. Silakan coba lagi.')),
-      );
+      showSnack(context, 'Gagal logout. Silakan coba lagi.', error: true);
     } finally {
-      if (mounted) {
-        setState(() => _isLoggingOut = false);
-      }
+      if (mounted) setState(() => _isLoggingOut = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final user = _user;
+  void _go(Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Profil Saya',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          IconButton(
-            tooltip: AppTheme.isDark
-                ? 'Gunakan tema terang'
-                : 'Gunakan tema gelap',
-            onPressed: () {
-              AppTheme.toggle();
-              setState(() {});
-            },
-            icon: Icon(
-              AppTheme.isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
+  // Ganti mode tampilan (gelap / terang)
+  Widget _themeItem() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: AppTheme.mode,
+        builder: (context, mode, _) {
+          final dark = mode == ThemeMode.dark;
+
+          return HairlineCard(
+            onTap: AppTheme.toggle,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppColors.goldTint,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Icon(
+                    dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                    size: 20,
+                    color: AppColors.gold,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Mode Tampilan', style: AppText.body(14, weight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        dark ? 'Gelap' : 'Terang',
+                        style: AppText.body(12, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(value: dark, onChanged: (_) => AppTheme.toggle()),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-        ],
+          );
+        },
       ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+    );
+  }
+
+  Widget _menuItem(IconData icon, String title, String subtitle, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: HairlineCard(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppColors.goldTint,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Icon(icon, size: 20, color: AppColors.gold),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Kartu Header Profil
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [const Color(0xFF283120), const Color(0xFF1D2318)]
-                            : [
-                                const Color(0xFFEAF0DF),
-                                const Color(0xFFDCE7C8),
-                              ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: const Color(0xFF789449).withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        CircleAvatar(
-                          radius: 44,
-                          backgroundColor: const Color(0xFFB6D477),
-                          backgroundImage:
-                              user?.photoURL != null &&
-                                  user!.photoURL!.isNotEmpty
-                              ? NetworkImage(user.photoURL!)
-                              : null,
-                          child:
-                              user?.photoURL == null || user!.photoURL!.isEmpty
-                              ? Text(
-                                  _initial,
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF1E231B),
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          _displayName,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          user?.email ?? 'Email tidak tersedia',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFB6D477),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            user?.isAnonymous == true
-                                ? 'Akun Tamu'
-                                : 'Member SecondHand',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF1E231B),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  Text(
-                    'Informasi Akun',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  _ProfileTile(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Nama Pengguna',
-                    subtitle: _displayName,
-                  ),
-                  const SizedBox(height: 10),
-                  _ProfileTile(
-                    icon: Icons.email_outlined,
-                    title: 'Alamat Email',
-                    subtitle: user?.email ?? 'Tidak tersedia',
-                  ),
-                  const SizedBox(height: 10),
-                  _ProfileTile(
-                    icon: Icons.verified_user_outlined,
-                    title: 'Status Verifikasi',
-                    subtitle: user?.emailVerified == true
-                        ? 'Email Terverifikasi'
-                        : 'Email Belum Terverifikasi',
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  Text(
-                    'Preferensi Tampilan',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: SwitchListTile(
-                      value: AppTheme.isDark,
-                      onChanged: (_) {
-                        AppTheme.toggle();
-                        setState(() {});
-                      },
-                      secondary: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          AppTheme.isDark
-                              ? Icons.dark_mode_rounded
-                              : Icons.light_mode_rounded,
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
-                      title: const Text(
-                        'Mode Gelap (Dark Mode)',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text('Nyaman di mata saat malam hari'),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  OutlinedButton.icon(
-                    onPressed: _isLoggingOut ? null : _logout,
-                    icon: _isLoggingOut
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.logout_rounded),
-                    label: Text(
-                      _isLoggingOut ? 'Sedang keluar...' : 'Keluar dari Akun',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.error,
-                      side: BorderSide(
-                        color: colors.error.withValues(alpha: 0.5),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  Text(
-                    'SecondHand v1.0 • Showroom Kendaraan Bekas',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
+                  Text(title, style: AppText.body(14, weight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: AppText.body(12, color: AppColors.textMuted)),
                 ],
               ),
             ),
-          ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ],
         ),
       ),
     );
   }
-}
-
-class _ProfileTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _ProfileTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final session = Session.instance.current;
+    final isStaff = session?.isStaff ?? false;
+    final isOwner = session?.isOwner ?? false;
 
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Profil'),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, color: colors.onPrimaryContainer),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HairlineCard(
+                      borderColor: AppColors.hairlineGold,
+                      padding: const EdgeInsets.all(20),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.goldTint,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: AppColors.hairlineGoldStrong),
+                            ),
+                            child: Text(_initial, style: AppText.display(28, color: AppColors.gold)),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _displayName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.display(20, weight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  session?.email ?? _user?.email ?? '',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.body(13, color: AppColors.textMuted),
+                                ),
+                                const SizedBox(height: 10),
+                                MicroBadge(
+                                  session?.roleLabel ?? 'Pelanggan',
+                                  icon: isStaff
+                                      ? Icons.admin_panel_settings_outlined
+                                      : Icons.person_outline_rounded,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const SectionLabel('Aktivitas'),
+                    const SizedBox(height: 10),
+                    _menuItem(
+                      Icons.event_available_outlined,
+                      isStaff ? 'Pengajuan Test Drive' : 'Test Drive Saya',
+                      isStaff ? 'Setujui, tolak, atau selesaikan jadwal' : 'Riwayat dan status booking',
+                      () => _go(const TestDrivePage()),
+                    ),
+                    if (isStaff) ...[
+                      const SizedBox(height: 14),
+                      SectionLabel(isOwner ? 'Manajemen (owner)' : 'Manajemen (admin)'),
+                      const SizedBox(height: 10),
+                      _menuItem(
+                        Icons.add_circle_outline_rounded,
+                        'Tambah Unit Kendaraan',
+                        'Unggah foto dan data kendaraan baru',
+                        () => _go(const VehicleFormPage()),
+                      ),
+                      _menuItem(
+                        Icons.groups_outlined,
+                        'Pengguna & Role',
+                        isOwner
+                            ? 'Atur role admin dan status akun'
+                            : 'Lihat daftar pengguna',
+                        () => _go(const UserAdminPage()),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    const SectionLabel('Lainnya'),
+                    const SizedBox(height: 10),
+                    _themeItem(),
+                    _menuItem(
+                      Icons.info_outline_rounded,
+                      'Tentang Kami',
+                      'Gambaran showroom, kontak, dan tim pengembang',
+                      () => _go(const AboutUsPage()),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _isLoggingOut ? null : _logout,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: BorderSide(color: AppColors.error),
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: Text(_isLoggingOut ? 'Memproses...' : 'Logout'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

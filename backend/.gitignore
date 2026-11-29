@@ -9,3 +9,5 @@ firebase-service-account.json
 *-firebase-adminsdk-*.json
 
 src/generated/
+*.jpg
+*.png

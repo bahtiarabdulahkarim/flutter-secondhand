@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'auth_gate.dart';
 import 'firebase_options.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,23 +13,37 @@ Future<void> main() async {
   runApp(const AutoMarketApp());
 }
 
+// Pengatur mode tampilan (gelap / terang).
 class AppTheme {
   static final ValueNotifier<ThemeMode> mode = ValueNotifier<ThemeMode>(
-    ThemeMode.light,
+    ThemeMode.dark,
   );
 
   static bool get isDark => mode.value == ThemeMode.dark;
 
-  static void toggle() {
-    mode.value = isDark ? ThemeMode.light : ThemeMode.dark;
+  static void toggle() => setDark(!isDark);
+
+  static void setDark(bool dark) {
+    AppColors.isDark = dark;
+    mode.value = dark ? ThemeMode.dark : ThemeMode.light;
+
+    // Warna aplikasi dibaca saat build, jadi seluruh halaman dibangun ulang
+    // (tanpa menghapus state maupun tumpukan halaman).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+  }
+
+  static void _rebuildAll() {
+    void visit(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
   }
 }
 
 class AutoMarketApp extends StatelessWidget {
   const AutoMarketApp({super.key});
-
-  static const Color primaryOlive = Color(0xFF557128);
-  static const Color accentLime = Color(0xFFB6D477);
 
   @override
   Widget build(BuildContext context) {
@@ -39,86 +54,31 @@ class AutoMarketApp extends StatelessWidget {
           title: 'SecondHand',
           debugShowCheckedModeBanner: false,
           themeMode: currentMode,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: primaryOlive,
-              primary: primaryOlive,
-              secondary: const Color(0xFF789449),
-              primaryContainer: const Color(0xFFEAF0DF),
-              onPrimaryContainer: const Color(0xFF1F2912),
-              brightness: Brightness.light,
-            ),
-            scaffoldBackgroundColor: const Color(0xFFF6F7F3),
-            cardColor: Colors.white,
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFFF6F7F3),
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: false,
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 16,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E6DC)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E6DC)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: primaryOlive, width: 1.8),
-              ),
-            ),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: accentLime,
-              primary: accentLime,
-              onPrimary: const Color(0xFF1E2418),
-              secondary: const Color(0xFF94B45B),
-              primaryContainer: const Color(0xFF2B3422),
-              onPrimaryContainer: const Color(0xFFDDF0B5),
-              brightness: Brightness.dark,
-            ),
-            scaffoldBackgroundColor: const Color(0xFF141712),
-            cardColor: const Color(0xFF1E231B),
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF141712),
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: false,
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: const Color(0xFF1E231B),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 16,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFF2E3629)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFF2E3629)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: accentLime, width: 1.8),
-              ),
-            ),
-          ),
+          themeAnimationDuration: Duration.zero,
+          theme: AtelierTheme.light,
+          darkTheme: AtelierTheme.dark,
           home: const AuthGate(),
+        );
+      },
+    );
+  }
+}
+
+// Tombol ganti mode terang / gelap yang dipakai di berbagai halaman.
+class ThemeToggleButton extends StatelessWidget {
+  const ThemeToggleButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) {
+        final dark = mode == ThemeMode.dark;
+
+        return IconButton(
+          tooltip: dark ? 'Mode terang' : 'Mode gelap',
+          onPressed: AppTheme.toggle,
+          icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
         );
       },
     );

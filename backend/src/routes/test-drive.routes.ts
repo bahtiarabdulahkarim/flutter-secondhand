@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import { prisma } from "../config/database.js";
+import { notify, notifyStaff } from "../utils/notify.js";
 import {
   verifyFirebaseToken,
   authorizeRoles,
@@ -548,6 +549,19 @@ router.post(
         return booking;
       });
 
+      if (created) {
+        await notifyStaff(
+          {
+            title: "Pengajuan test drive baru",
+            message: `Booking ${(created as any).booking_code} menunggu persetujuan.`,
+            type: "test_drive",
+            referenceType: "test_drive",
+            referenceId: (created as any).id as bigint,
+          },
+          (created as any).user_id as bigint
+        );
+      }
+
       return res.status(201).json({
         success: true,
         message: "Pengajuan test drive berhasil dibuat",
@@ -685,6 +699,27 @@ router.patch(
         }
       );
 
+      {
+        const tdLabel: Record<string, string> = {
+          pending: "menunggu persetujuan",
+          approved: "disetujui",
+          rejected: "ditolak",
+          completed: "selesai",
+          cancelled: "dibatalkan",
+        };
+
+        await notify({
+          userId: (updated as any).user_id as bigint,
+          title: "Status test drive diperbarui",
+          message: `Booking ${(updated as any).booking_code} ${
+            tdLabel[String(status)] ?? String(status)
+          }.`,
+          type: "test_drive",
+          referenceType: "test_drive",
+          referenceId: id,
+        });
+      }
+
       return res.json({
         success: true,
         message: "Status test drive berhasil diperbarui",
@@ -773,6 +808,15 @@ router.patch(
         });
 
         return result;
+      });
+
+      await notify({
+        userId: assignedAdminId,
+        title: "Tugas test drive baru",
+        message: `Anda ditugaskan menangani booking ${(updated as any).booking_code}.`,
+        type: "test_drive",
+        referenceType: "test_drive",
+        referenceId: id,
       });
 
       return res.json({

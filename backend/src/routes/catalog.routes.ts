@@ -1,6 +1,10 @@
 
 import { Router } from "express";
 import { prisma } from "../config/database.js";
+import {
+  verifyFirebaseToken,
+  authorizeRoles,
+} from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -335,5 +339,136 @@ if (
     });
   }
 });
+
+// ==========================================
+// TAMBAH MEREK (admin / owner)
+// POST /api/v1/brands   body: { name, logo_url? }
+// ==========================================
+router.post(
+  "/brands",
+  verifyFirebaseToken,
+  authorizeRoles("admin", "owner"),
+  async (req, res) => {
+    try {
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+
+      if (name.length === 0 || name.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Nama merek wajib diisi (maksimal 100 karakter)",
+        });
+      }
+
+      const logoUrl =
+        typeof req.body?.logo_url === "string" && req.body.logo_url.trim() !== ""
+          ? req.body.logo_url.trim().slice(0, 500)
+          : null;
+
+      const existing = await prisma.brands.findFirst({ where: { name } });
+
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          message: "Merek sudah ada",
+          data: serializeBigInt(existing),
+        });
+      }
+
+      const brand = await prisma.brands.create({
+        data: { name, logo_url: logoUrl },
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Merek berhasil ditambahkan",
+        data: serializeBigInt(brand),
+      });
+    } catch (error) {
+      console.error("Error menambah merek:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Gagal menambah merek",
+      });
+    }
+  }
+);
+
+// ==========================================
+// TAMBAH MODEL (admin / owner)
+// POST /api/v1/models   body: { brand_id, category_id, model_name }
+// ==========================================
+router.post(
+  "/models",
+  verifyFirebaseToken,
+  authorizeRoles("admin", "owner"),
+  async (req, res) => {
+    try {
+      const brandIdText = String(req.body?.brand_id ?? "");
+      const categoryId = Number(req.body?.category_id);
+      const modelName =
+        typeof req.body?.model_name === "string" ? req.body.model_name.trim() : "";
+
+      if (!/^[1-9]\d{0,18}$/.test(brandIdText)) {
+        return res.status(400).json({ success: false, message: "brand_id tidak valid" });
+      }
+
+      if (!Number.isInteger(categoryId) || categoryId <= 0) {
+        return res.status(400).json({ success: false, message: "category_id tidak valid" });
+      }
+
+      if (modelName.length === 0 || modelName.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Nama model wajib diisi (maksimal 100 karakter)",
+        });
+      }
+
+      const [brand, category] = await Promise.all([
+        prisma.brands.findUnique({ where: { id: BigInt(brandIdText) } }),
+        prisma.categories.findUnique({ where: { id: categoryId } }),
+      ]);
+
+      if (!brand) {
+        return res.status(404).json({ success: false, message: "Merek tidak ditemukan" });
+      }
+
+      if (!category) {
+        return res.status(404).json({ success: false, message: "Kategori tidak ditemukan" });
+      }
+
+      const existing = await prisma.vehicle_models.findFirst({
+        where: { brand_id: brand.id, category_id: categoryId, model_name: modelName },
+        include: { brands: true, categories: true },
+      });
+
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          message: "Model sudah ada",
+          data: serializeBigInt(existing),
+        });
+      }
+
+      const model = await prisma.vehicle_models.create({
+        data: { brand_id: brand.id, category_id: categoryId, model_name: modelName },
+        include: { brands: true, categories: true },
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Model berhasil ditambahkan",
+        data: serializeBigInt(model),
+      });
+    } catch (error) {
+      console.error("Error menambah model:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Gagal menambah model",
+      });
+    }
+  }
+);
 
 export default router;

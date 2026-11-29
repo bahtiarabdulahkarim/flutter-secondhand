@@ -1,11 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'main.dart';
+import 'theme/app_theme.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool startInRegister;
+
+  const LoginPage({super.key, this.startInRegister = false});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -20,11 +25,28 @@ class _LoginPageState extends State<LoginPage> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   bool _isRegister = false;
+  StreamSubscription<User?>? _authSub;
   bool _isLoading = false;
   bool _hidePassword = true;
 
   @override
+  void initState() {
+    super.initState();
+
+    _isRegister = widget.startInRegister;
+
+    // Halaman ini dibuka dari halaman pengantar. Setelah berhasil masuk,
+    // kembali ke halaman utama agar AuthGate menampilkan beranda.
+    _authSub = _auth.authStateChanges().listen((user) {
+      if (user != null && mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _authSub?.cancel();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -125,33 +147,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _demoLogin() async {
-    setState(() => _isLoading = true);
-
-    try {
-      await _auth.signInWithEmailAndPassword(
-        email: 'demo@secondhand.test',
-        password: '123456',
-      );
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found' ||
-          e.code == 'invalid-credential' ||
-          e.code == 'wrong-password') {
-        _message(
-          'Akun demo belum dibuat. Buat akun tersebut di Firebase Console.',
-        );
-      } else {
-        _message(e.message ?? 'Login demo gagal.');
-      }
-    } catch (e) {
-      _message('Login demo gagal. Coba lagi.');
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
   Future<void> _resetPassword() async {
     final email = _emailController.text.trim();
 
@@ -178,18 +173,7 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          IconButton(
-            tooltip: AppTheme.isDark ? 'Mode Terang' : 'Mode Gelap',
-            onPressed: AppTheme.toggle,
-            icon: Icon(
-              AppTheme.isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-          ),
-          const SizedBox(width: 12),
-        ],
+        actions: const [ThemeToggleButton(), SizedBox(width: 8)],
       ),
       body: SafeArea(
         child: Center(
@@ -201,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
                   color: theme.cardColor,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.07)
@@ -228,24 +212,24 @@ class _LoginPageState extends State<LoginPage> {
                           width: 68,
                           height: 68,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFB6D477), Color(0xFF789449)],
+                            gradient: LinearGradient(
+                              colors: [AppColors.goldLight, AppColors.gold],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(4),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF789449)
+                                color: AppColors.gold
                                     .withValues(alpha: 0.3),
                                 blurRadius: 14,
                                 offset: const Offset(0, 6),
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.directions_car_filled_rounded,
-                            color: Color(0xFF1B2211),
+                            color: AppColors.canvas,
                             size: 34,
                           ),
                         ),
@@ -276,9 +260,9 @@ class _LoginPageState extends State<LoginPage> {
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF141712)
-                              : const Color(0xFFF1F4EB),
-                          borderRadius: BorderRadius.circular(14),
+                              ? AppColors.canvas
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                         child: Row(
                           children: [
@@ -471,20 +455,20 @@ class _LoginPageState extends State<LoginPage> {
                       FilledButton(
                         onPressed: _isLoading ? null : _emailAuth,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFB6D477),
-                          foregroundColor: const Color(0xFF1E231B),
+                          backgroundColor: AppColors.goldLight,
+                          foregroundColor: AppColors.canvas,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
                         ),
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 22,
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.2,
-                                  color: Color(0xFF1E231B),
+                                  color: AppColors.canvas,
                                 ),
                               )
                             : Text(
@@ -532,31 +516,11 @@ class _LoginPageState extends State<LoginPage> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
                       ),
 
-                      if (!_isRegister) ...[
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          onPressed: _isLoading ? null : _demoLogin,
-                          icon: const Icon(
-                            Icons.verified_user_outlined,
-                            size: 19,
-                          ),
-                          label: const Text(
-                            'Masuk sebagai Akun Demo',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

@@ -1,6 +1,7 @@
 
 import { Router, type Request } from "express";
 import { prisma } from "../config/database.js";
+import { notify, notifyStaff } from "../utils/notify.js";
 import {
   verifyFirebaseToken,
   authorizeRoles,
@@ -737,6 +738,34 @@ router.post(
         });
       });
 
+      if (result) {
+        const txCode = (result as any).transaction_code as string;
+        const txId = (result as any).id as bigint;
+        const customerId = (result as any).customer_id as bigint;
+
+        if (customerId !== actorId) {
+          await notify({
+            userId: customerId,
+            title: "Transaksi dibuat",
+            message: `Transaksi ${txCode} telah dibuat untuk Anda.`,
+            type: "transaction",
+            referenceType: "transaction",
+            referenceId: txId,
+          });
+        }
+
+        await notifyStaff(
+          {
+            title: "Transaksi baru",
+            message: `Transaksi ${txCode} baru dibuat dan menunggu diproses.`,
+            type: "transaction",
+            referenceType: "transaction",
+            referenceId: txId,
+          },
+          actorId
+        );
+      }
+
       return res.status(201).json({
         success: true,
         message: "Transaksi berhasil dibuat",
@@ -1000,6 +1029,26 @@ router.patch(
         });
       });
 
+      if (result) {
+        const statusLabel: Record<string, string> = {
+          pending: "menunggu diproses",
+          processing: "sedang diproses",
+          completed: "selesai",
+          cancelled: "dibatalkan",
+        };
+
+        await notify({
+          userId: (result as any).customer_id as bigint,
+          title: "Status transaksi diperbarui",
+          message: `Transaksi ${(result as any).transaction_code} kini berstatus ${
+            statusLabel[String(newStatus)] ?? String(newStatus)
+          }.`,
+          type: "transaction",
+          referenceType: "transaction",
+          referenceId: (result as any).id as bigint,
+        });
+      }
+
       return res.status(200).json({
         success: true,
         message: "Status transaksi berhasil diperbarui",
@@ -1092,6 +1141,16 @@ router.post(
         throw new InputValidationError(
           "URL bukti pembayaran maksimal 500 karakter"
         );
+      }
+
+      // proof_url hanya boleh berasal dari upload resmi (Cloudinary milik showroom)
+      if (proofUrl) {
+        const allowedPrefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`;
+        if (!proofUrl.startsWith(allowedPrefix)) {
+          throw new InputValidationError(
+            "Bukti pembayaran harus diunggah lewat endpoint /transactions/:id/payment-proof"
+          );
+        }
       }
 
       if (notes && notes.length > 1000) {
@@ -1198,6 +1257,26 @@ router.post(
 
         return payment;
       });
+
+      {
+        const trx = await prisma.transactions.findUnique({
+          where: { id: transactionId },
+          select: { transaction_code: true },
+        });
+
+        await notifyStaff(
+          {
+            title: "Pembayaran menunggu verifikasi",
+            message: `Pembayaran baru untuk transaksi ${
+              trx?.transaction_code ?? transactionId.toString()
+            } perlu diverifikasi.`,
+            type: "payment",
+            referenceType: "transaction",
+            referenceId: transactionId,
+          },
+          BigInt(req.user!.id)
+        );
+      }
 
       return res.status(201).json({
         success: true,
@@ -1350,6 +1429,30 @@ router.patch(
 
         return updatedPayment;
       });
+
+      {
+        const trx = await prisma.transactions.findUnique({
+          where: { id: transactionId },
+          select: { customer_id: true, transaction_code: true },
+        });
+
+        if (trx) {
+          await notify({
+            userId: trx.customer_id,
+            title:
+              newStatus === "verified"
+                ? "Pembayaran diverifikasi"
+                : "Pembayaran ditolak",
+            message:
+              newStatus === "verified"
+                ? `Pembayaran untuk transaksi ${trx.transaction_code} telah diverifikasi.`
+                : `Pembayaran untuk transaksi ${trx.transaction_code} ditolak. Silakan hubungi showroom.`,
+            type: "payment",
+            referenceType: "transaction",
+            referenceId: transactionId,
+          });
+        }
+      }
 
       return res.status(200).json({
         success: true,
