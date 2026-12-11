@@ -402,15 +402,26 @@ class _HomePageState extends State<HomePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              width: 32,
+              height: 32,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.gold,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Icon(
-                Icons.directions_car_filled_rounded,
-                size: 18,
                 color: AppColors.canvas,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: AppColors.gold.withValues(alpha: 0.55),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.gold.withValues(alpha: 0.16),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Image.asset(
+                'assets/images/logo_s_icon.png',
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(width: 10),
