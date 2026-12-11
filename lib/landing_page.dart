@@ -53,17 +53,17 @@ class _LandingPageState extends State<LandingPage> {
   Widget _brand() {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: AppColors.gold,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Icon(
-            Icons.directions_car_filled_rounded,
-            size: 18,
-            color: AppColors.canvas,
+          children: [
+                ClipRect(
+          child: SizedBox(
+            width: 38,
+            height: 32,
+            child: Image.asset(
+              'assets/images/logo_s.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              filterQuality: FilterQuality.high,
+            ),
           ),
         ),
         const SizedBox(width: 10),

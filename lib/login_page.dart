@@ -211,26 +211,24 @@ class _LoginPageState extends State<LoginPage> {
                         child: Container(
                           width: 68,
                           height: 68,
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [AppColors.goldLight, AppColors.gold],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            color: AppColors.canvas,
                             borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: AppColors.gold.withValues(alpha: 0.6),
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.gold
-                                    .withValues(alpha: 0.3),
+                                color: AppColors.gold.withValues(alpha: 0.3),
                                 blurRadius: 14,
                                 offset: const Offset(0, 6),
                               ),
                             ],
                           ),
-                          child: Icon(
-                            Icons.directions_car_filled_rounded,
-                            color: AppColors.canvas,
-                            size: 34,
+                          child: Image.asset(
+                            'assets/images/logo_s_icon.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),
