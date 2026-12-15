@@ -13,14 +13,33 @@ class FavoriteStore {
 
   bool contains(String? id) => id != null && ids.value.contains(id);
 
+  bool _isLoading = false;
+  String? _loadError;
+
+  bool get isLoading => _isLoading;
+  String? get loadError => _loadError;
+
   Future<void> load() async {
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _loadError = null;
+
     try {
       final response = await ApiService.instance.getWishlistIds();
-      final List<dynamic> data = response.data['data'] ?? [];
+      final responseData = response.data;
+      final rawData = responseData is Map ? responseData['data'] : null;
 
-      ids.value = data.map((e) => e.toString()).toSet();
-    } catch (_) {
-      // Wishlist bersifat tambahan; gagal memuat tidak boleh mengganggu aplikasi
+      if (rawData is! List) {
+        throw const FormatException('Format data wishlist tidak valid.');
+      }
+
+      ids.value = rawData.map((e) => e.toString()).toSet();
+    } catch (error) {
+      // Pertahankan data terakhir agar kegagalan jaringan tidak mengosongkan UI.
+      _loadError = ApiService.errorMessage(error);
+    } finally {
+      _isLoading = false;
     }
   }
 
