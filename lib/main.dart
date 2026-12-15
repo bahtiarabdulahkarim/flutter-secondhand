@@ -27,18 +27,8 @@ class AppTheme {
     AppColors.isDark = dark;
     mode.value = dark ? ThemeMode.dark : ThemeMode.light;
 
-    // Warna aplikasi dibaca saat build, jadi seluruh halaman dibangun ulang
-    // (tanpa menghapus state maupun tumpukan halaman).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
-  }
-
-  static void _rebuildAll() {
-    void visit(Element element) {
-      element.markNeedsBuild();
-      element.visitChildren(visit);
-    }
-
-    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    // ValueListenableBuilder pada AutoMarketApp membangun ulang MaterialApp
+    // saat mode berubah; tidak perlu memaksa rebuild seluruh Element tree.
   }
 }
 
