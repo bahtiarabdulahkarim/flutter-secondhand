@@ -110,6 +110,12 @@ class _HomePageState extends State<HomePage> {
         final slug = item['slug']?.toString().trim().toLowerCase();
         if (name != null && name.isNotEmpty && slug != null && slug.isNotEmpty) {
           _categorySlugs[name] = slug;
+          if (name.contains('mobil') || slug.contains('mobil')) {
+            _categorySlugs['mobil'] = slug;
+          }
+          if (name.contains('motor') || slug.contains('motor')) {
+            _categorySlugs['motor'] = slug;
+          }
         }
       }
     } catch (_) {
@@ -208,7 +214,7 @@ class _HomePageState extends State<HomePage> {
         'Semua' => true,
         'Unggulan' => k.unggulan,
         'Favorit' => FavoriteStore.instance.contains(k.id),
-        _ => k.kategori.toLowerCase() == _kategoriAktif.toLowerCase(),
+        _ => k.kategori.toLowerCase().contains(_kategoriAktif.toLowerCase()),
       };
     }).toList();
 
