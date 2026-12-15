@@ -134,6 +134,7 @@ class _HomePageState extends State<HomePage> {
     } else {
       setState(() {
         _isLoading = true;
+        _isLoadingMore = false;
         _errorMessage = null;
         _page = 1;
       });
