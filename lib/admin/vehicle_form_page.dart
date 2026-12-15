@@ -307,15 +307,31 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     }
   }
 
-  String? _required(String? value, String label) {
+  String? _required(
+    String? value,
+    String label, {
+    int? maxLength,
+  }) {
     if (value == null || value.trim().isEmpty) return '$label wajib diisi';
+    if (maxLength != null && value.trim().length > maxLength) {
+      return '$label maksimal $maxLength karakter';
+    }
 
     return null;
   }
 
-  String? _optionalInt(String? value, String label) {
+  String? _optionalInt(
+    String? value,
+    String label, {
+    int? min,
+    int? max,
+  }) {
     if (value == null || value.trim().isEmpty) return null;
-    if (int.tryParse(value.trim()) == null) return '$label harus berupa angka';
+
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null) return '$label harus berupa bilangan bulat';
+    if (min != null && parsed < min) return '$label minimal $min';
+    if (max != null && parsed > max) return '$label maksimal $max';
 
     return null;
   }
@@ -683,7 +699,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                             TextFormField(
                               controller: _kode,
                               decoration: const InputDecoration(labelText: 'Kode unit'),
-                              validator: (v) => _required(v, 'Kode unit'),
+                              validator: (v) => _required(v, 'Kode unit', maxLength: 30),
                             ),
                             _gap(),
                             TextFormField(
@@ -692,7 +708,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 labelText: 'Nama / judul listing',
                                 hintText: 'Contoh: Toyota Avanza 1.3 G 2022',
                               ),
-                              validator: (v) => _required(v, 'Nama unit'),
+                              validator: (v) => _required(v, 'Nama unit', maxLength: 150),
                             ),
                             _section('Harga & spesifikasi'),
                             TextFormField(
@@ -703,7 +719,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 prefixText: 'Rp ',
                               ),
                               validator: (v) =>
-                                  _required(v, 'Harga') ?? _optionalInt(v, 'Harga'),
+                                  _required(v, 'Harga') ??
+                                  _optionalInt(v, 'Harga', min: 1, max: 9999999999999),
                             ),
                             _gap(),
                             Row(
@@ -714,7 +731,13 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                     keyboardType: TextInputType.number,
                                     decoration: const InputDecoration(labelText: 'Tahun'),
                                     validator: (v) =>
-                                        _required(v, 'Tahun') ?? _optionalInt(v, 'Tahun'),
+                                        _required(v, 'Tahun') ??
+                                        _optionalInt(
+                                          v,
+                                          'Tahun',
+                                          min: 1901,
+                                          max: DateTime.now().year,
+                                        ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -723,7 +746,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                     controller: _kilometer,
                                     keyboardType: TextInputType.number,
                                     decoration: const InputDecoration(labelText: 'Kilometer'),
-                                    validator: (v) => _optionalInt(v, 'Kilometer'),
+                                    validator: (v) => _optionalInt(v, 'Kilometer', min: 0, max: 4294967295),
                                   ),
                                 ),
                               ],
@@ -774,7 +797,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                       labelText: 'Kapasitas mesin',
                                       suffixText: 'cc',
                                     ),
-                                    validator: (v) => _optionalInt(v, 'Kapasitas mesin'),
+                                    validator: (v) => _optionalInt(v, 'Kapasitas mesin', min: 0, max: 4294967295),
                                   ),
                                 ),
                               ],
