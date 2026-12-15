@@ -76,11 +76,28 @@ class _NotificationPageState extends State<NotificationPage> {
   Future<void> _markRead(Map<String, dynamic> item) async {
     if (item['is_read'] == true) return;
 
+    final previousValue = item['is_read'];
+    final notificationId = item['id']?.toString();
+
+    if (notificationId == null || notificationId.isEmpty) {
+      showSnack(context, 'ID notifikasi tidak valid', error: true);
+      return;
+    }
+
     setState(() => item['is_read'] = true);
 
     try {
-      await ApiService.instance.markNotificationRead(item['id'].toString());
-    } catch (_) {}
+      await ApiService.instance.markNotificationRead(notificationId);
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        if (_items.contains(item)) {
+          item['is_read'] = previousValue;
+        }
+      });
+      showSnack(context, ApiService.errorMessage(error), error: true);
+    }
   }
 
   Future<void> _markAll() async {
