@@ -67,7 +67,9 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
-    _loadKendaraan();
+    _loadCategories().then((_) {
+      if (mounted) _loadKendaraan();
+    });
     FavoriteStore.instance.load();
     FavoriteStore.instance.ids.addListener(_onFavoriteChanged);
 
@@ -93,6 +95,28 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  final Map<String, String> _categorySlugs = {};
+
+  Future<void> _loadCategories() async {
+    try {
+      final response = await ApiService.instance.getCategories();
+      final responseData = response.data;
+      final rawData = responseData is Map ? responseData['data'] : null;
+      if (rawData is! List) return;
+
+      for (final item in rawData) {
+        if (item is! Map) continue;
+        final name = item['name']?.toString().trim().toLowerCase();
+        final slug = item['slug']?.toString().trim().toLowerCase();
+        if (name != null && name.isNotEmpty && slug != null && slug.isNotEmpty) {
+          _categorySlugs[name] = slug;
+        }
+      }
+    } catch (_) {
+      // Filter lokal tetap tersedia jika endpoint kategori sedang tidak bisa diakses.
+    }
+  }
+
   int _loadRequestId = 0;
 
   Future<void> _loadKendaraan({bool append = false}) async {
@@ -115,11 +139,7 @@ class _HomePageState extends State<HomePage> {
         page: nextPage,
         limit: _pageSize,
         search: _searchController.text.trim(),
-        category: _kategoriAktif == 'Mobil'
-            ? 'mobil'
-            : _kategoriAktif == 'Motor'
-                ? 'motor'
-                : null,
+        category: _categorySlugs[_kategoriAktif.toLowerCase()],
         status: _isStaff ? _statusAktif : null,
         sort: switch (_urutanHarga) {
           'Termurah' => 'price_asc',
