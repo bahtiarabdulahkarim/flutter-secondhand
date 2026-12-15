@@ -93,7 +93,12 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  int _loadRequestId = 0;
+
   Future<void> _loadKendaraan({bool append = false}) async {
+    if (append && (_isLoading || _isLoadingMore || !_hasMore)) return;
+    final requestId = ++_loadRequestId;
+
     if (append) {
       setState(() => _isLoadingMore = true);
     } else {
@@ -106,31 +111,47 @@ class _HomePageState extends State<HomePage> {
 
     try {
       final nextPage = append ? _page + 1 : 1;
-
       final response = await ApiService.instance.getVehicles(
         page: nextPage,
         limit: _pageSize,
         search: _searchController.text.trim(),
+        category: _kategoriAktif == 'Mobil'
+            ? 'mobil'
+            : _kategoriAktif == 'Motor'
+                ? 'motor'
+                : null,
         status: _isStaff ? _statusAktif : null,
+        sort: switch (_urutanHarga) {
+          'Termurah' => 'price_asc',
+          'Termahal' => 'price_desc',
+          _ => 'newest',
+        },
       );
 
-      final List<dynamic> data = response.data['data'] ?? [];
-
+      final responseData = response.data;
+      final rawData = responseData is Map ? responseData['data'] : null;
+      final List<dynamic> data = rawData is List ? rawData : <dynamic>[];
       final hasil = data
-          .map((item) => Kendaraan.fromJson(Map<String, dynamic>.from(item)))
+          .map((item) => Kendaraan.fromJson(Map<String, dynamic>.from(item as Map)))
           .toList();
+      final pagination = responseData is Map && responseData['pagination'] is Map
+          ? Map<String, dynamic>.from(responseData['pagination'] as Map)
+          : <String, dynamic>{};
+      final totalPages = int.tryParse('${pagination['totalPages'] ?? ''}');
 
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _daftarKendaraan = append ? [..._daftarKendaraan, ...hasil] : hasil;
         _page = nextPage;
-        _hasMore = hasil.length >= _pageSize;
+        _hasMore = totalPages != null
+            ? nextPage < totalPages
+            : hasil.length >= _pageSize;
         _isLoading = false;
         _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _isLoading = false;
@@ -170,12 +191,6 @@ class _HomePageState extends State<HomePage> {
         _ => k.kategori.toLowerCase() == _kategoriAktif.toLowerCase(),
       };
     }).toList();
-
-    if (_urutanHarga == 'Termurah') {
-      hasil.sort((a, b) => a.harga.compareTo(b.harga));
-    } else if (_urutanHarga == 'Termahal') {
-      hasil.sort((a, b) => b.harga.compareTo(a.harga));
-    }
 
     return hasil;
   }
@@ -499,7 +514,10 @@ class _HomePageState extends State<HomePage> {
                                 tooltip: 'Urutkan harga',
                                 color: AppColors.surfaceElevated,
                                 initialValue: _urutanHarga,
-                                onSelected: (v) => setState(() => _urutanHarga = v),
+                                onSelected: (v) {
+                                  setState(() => _urutanHarga = v);
+                                  _loadKendaraan();
+                                },
                                 itemBuilder: (_) => const [
                                   PopupMenuItem(value: 'Default', child: Text('Urutan standar')),
                                   PopupMenuItem(value: 'Termurah', child: Text('Harga termurah')),
@@ -539,7 +557,12 @@ class _HomePageState extends State<HomePage> {
                                   _chip(
                                     label,
                                     _kategoriAktif == label,
-                                    () => setState(() => _kategoriAktif = label),
+                                    () {
+                                      setState(() => _kategoriAktif = label);
+                                      if (label == 'Mobil' || label == 'Motor' || label == 'Semua') {
+                                        _loadKendaraan();
+                                      }
+                                    },
                                   ),
                               ],
                             ),
