@@ -67,8 +67,12 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
+    // Jangan menahan katalog awal hanya karena endpoint kategori lambat.
+    _loadKendaraan();
     _loadCategories().then((_) {
-      if (mounted) _loadKendaraan();
+      if (mounted && _kategoriAktif != 'Semua') {
+        _loadKendaraan();
+      }
     });
     FavoriteStore.instance.load();
     FavoriteStore.instance.ids.addListener(_onFavoriteChanged);
