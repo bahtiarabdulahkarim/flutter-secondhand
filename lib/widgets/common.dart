@@ -33,7 +33,7 @@ Future<bool> confirmDialog(
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceElevated,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadii.dialog),
         side: BorderSide(color: AppColors.hairlineGoldStrong),
       ),
       title: Text(title, style: AppText.display(20, weight: FontWeight.w600)),
@@ -82,7 +82,7 @@ class HairlineCard extends StatelessWidget {
     return Material(
       color: color ?? AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadii.control),
         side: BorderSide(color: borderColor ?? AppColors.hairline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -126,7 +126,7 @@ class MicroBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.canvas.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(AppRadii.tight),
         border: Border.all(color: tone.withValues(alpha: 0.7)),
       ),
       child: Row(
@@ -288,7 +288,7 @@ class _VehicleCardState extends State<VehicleCard> {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           border: Border.all(
             // Specular edge: garis tepi menyala emas saat hover
             color: _hover
