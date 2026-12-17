@@ -205,17 +205,27 @@ class EmptyState extends StatelessWidget {
 class NetImage extends StatelessWidget {
   final String url;
   final BoxFit fit;
+  final String? semanticLabel;
 
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover});
+  const NetImage(
+    this.url, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.semanticLabel,
+  });
 
   Widget _placeholder() {
     return Container(
       color: AppColors.surfaceElevated,
       alignment: Alignment.center,
-      child: Icon(
-        Icons.directions_car_filled_outlined,
-        color: AppColors.goldDark,
-        size: 36,
+      child: Semantics(
+        image: true,
+        label: semanticLabel ?? 'Gambar tidak tersedia',
+        child: Icon(
+          Icons.directions_car_filled_outlined,
+          color: AppColors.goldDark,
+          size: 36,
+        ),
       ),
     );
   }
@@ -227,9 +237,28 @@ class NetImage extends StatelessWidget {
     return Image.network(
       url,
       fit: fit,
+      semanticLabel: semanticLabel,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
-        return Container(color: AppColors.surfaceElevated);
+        return Container(
+          color: AppColors.surfaceElevated,
+          alignment: Alignment.center,
+          child: Semantics(
+            label: 'Memuat gambar',
+            liveRegion: true,
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                value: progress.expectedTotalBytes == null
+                    ? null
+                    : progress.cumulativeBytesLoaded /
+                          progress.expectedTotalBytes!,
+              ),
+            ),
+          ),
+        );
       },
       errorBuilder: (context, error, stackTrace) => _placeholder(),
     );
@@ -307,7 +336,7 @@ class _VehicleCardState extends State<VehicleCard> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    NetImage(k.gambar),
+                    NetImage(k.gambar, semanticLabel: 'Gambar ${k.nama}'),
                     Positioned(
                       left: 10,
                       bottom: 10,
@@ -328,6 +357,9 @@ class _VehicleCardState extends State<VehicleCard> {
                         children: [
                           if (widget.staffMenu != null) widget.staffMenu!,
                           IconButton(
+                            tooltip: widget.favorit
+                                ? 'Hapus dari favorit'
+                                : 'Tambah ke favorit',
                             onPressed: widget.onFavorite,
                             visualDensity: VisualDensity.compact,
                             style: IconButton.styleFrom(
