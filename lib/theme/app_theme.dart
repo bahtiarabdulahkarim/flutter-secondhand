@@ -1,6 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Token geometri agar komponen memakai skala radius dan spacing yang konsisten.
+class AppRadii {
+  AppRadii._();
+
+  static const double tight = 2;
+  static const double control = 4;
+  static const double dialog = 8;
+  static const double pill = 999;
+}
+
+class AppSpacing {
+  AppSpacing._();
+
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+}
+
 // Palet warna Obsidian Atelier (gelap) dan versi terang "Ivory Atelier".
 class AppPalette {
   final Color canvas;
@@ -227,12 +248,12 @@ class AtelierTheme {
 
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadii.control),
         borderSide: BorderSide(color: color, width: width),
       );
     }
 
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control));
 
     return base.copyWith(
       colorScheme: colorScheme,
@@ -324,7 +345,7 @@ class AtelierTheme {
         contentTextStyle: body(14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           side: BorderSide(color: p.hairlineGoldStrong),
         ),
       ),
