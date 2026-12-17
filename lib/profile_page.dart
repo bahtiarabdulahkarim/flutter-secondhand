@@ -92,7 +92,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: AppColors.goldTint,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
                   child: Icon(
                     dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
@@ -134,7 +134,7 @@ class _ProfilePageState extends State<ProfilePage> {
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: AppColors.goldTint,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadii.control),
               ),
               child: Icon(icon, size: 20, color: AppColors.gold),
             ),
@@ -168,7 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             Center(
               child: ConstrainedBox(
@@ -187,7 +187,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: AppColors.goldTint,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(AppRadii.control),
                               border: Border.all(color: AppColors.hairlineGoldStrong),
                             ),
                             child: Text(_initial, style: AppText.display(28, color: AppColors.gold)),
