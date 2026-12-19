@@ -12,7 +12,9 @@ import 'theme/app_theme.dart';
 import 'widgets/common.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final bool isActive;
+
+  const HomePage({super.key, this.isActive = true});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -77,8 +79,25 @@ class _HomePageState extends State<HomePage> {
     FavoriteStore.instance.load();
     FavoriteStore.instance.ids.addListener(_onFavoriteChanged);
 
+    if (widget.isActive) _startBannerTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActive == widget.isActive) return;
+
+    if (widget.isActive) {
+      _startBannerTimer();
+    } else {
+      _stopBannerTimer();
+    }
+  }
+
+  void _startBannerTimer() {
+    _bannerTimer?.cancel();
     _bannerTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_bannerController.hasClients) return;
+      if (!mounted || !widget.isActive || !_bannerController.hasClients) return;
 
       _bannerController.animateToPage(
         (_bannerIndex + 1) % _banners.length,
@@ -86,14 +105,18 @@ class _HomePageState extends State<HomePage> {
         curve: Curves.easeInOut,
       );
     });
+  }
 
+  void _stopBannerTimer() {
+    _bannerTimer?.cancel();
+    _bannerTimer = null;
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     FavoriteStore.instance.ids.removeListener(_onFavoriteChanged);
-    _bannerTimer?.cancel();
+    _stopBannerTimer();
     _bannerController.dispose();
     _searchController.dispose();
     super.dispose();
