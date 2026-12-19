@@ -300,7 +300,7 @@ class _VehicleCardState extends State<VehicleCard> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.body(12, weight: FontWeight.w600),
+            style: AppText.body(13, weight: FontWeight.w600),
           ),
         ],
       ),
@@ -391,7 +391,7 @@ class _VehicleCardState extends State<VehicleCard> {
                       k.nama,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.display(17, weight: FontWeight.w600),
+                      style: AppText.display(18, weight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
                     Row(
