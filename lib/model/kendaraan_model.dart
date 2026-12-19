@@ -138,12 +138,20 @@ class Kendaraan {
         ? Map<String, dynamic>.from(model['brands'] as Map)
         : <String, dynamic>{};
 
-    final rawImages = (json['vehicle_images'] as List<dynamic>?) ?? [];
-
-    final images = rawImages
-        .map((item) => VehicleImage.fromJson(Map<String, dynamic>.from(item as Map)))
-        .where((image) => image.url.isNotEmpty)
-        .toList();
+    // Respons API yang tidak memiliki daftar gambar atau berisi item
+    // yang tidak valid tidak boleh membuat seluruh data kendaraan gagal dibaca.
+    final rawImages = json['vehicle_images'];
+    final images = rawImages is List
+        ? rawImages
+            .whereType<Map>()
+            .map(
+              (item) => VehicleImage.fromJson(
+                Map<String, dynamic>.from(item),
+              ),
+            )
+            .where((image) => image.url.isNotEmpty)
+            .toList()
+        : <VehicleImage>[];
 
     String imageUrl = '';
 
