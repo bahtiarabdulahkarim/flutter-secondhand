@@ -383,7 +383,7 @@ class _VehicleCardState extends State<VehicleCard> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -401,7 +401,7 @@ class _VehicleCardState extends State<VehicleCard> {
                         _spec('Trans.', k.transmisi),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     const Divider(),
                     const SizedBox(height: 12),
                     Text(k.hargaFormat, style: AppText.price(size: 20)),
