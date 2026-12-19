@@ -237,6 +237,8 @@ class NetImage extends StatelessWidget {
     return Image.network(
       url,
       fit: fit,
+      cacheWidth: 1280,
+      gaplessPlayback: true,
       semanticLabel: semanticLabel,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
