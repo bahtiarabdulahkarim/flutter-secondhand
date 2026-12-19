@@ -57,18 +57,32 @@ class Session {
   bool get isStaff => current?.isStaff ?? false;
   bool get isOwner => current?.isOwner ?? false;
 
-  Future<void> load() async {
-    final response = await ApiService.instance.getProfile();
-    final data = response.data;
+  int _loadRequestId = 0;
 
+  Future<void> load() async {
+    // Hanya respons pemuatan terbaru yang boleh mengubah sesi aktif.
+    // Ini mencegah respons akun lama menimpa sesi setelah pergantian akun
+    // atau logout.
+    final requestId = ++_loadRequestId;
+    final response = await ApiService.instance.getProfile();
+
+    if (requestId != _loadRequestId) return;
+
+    final data = response.data;
     if (data is Map && data['data'] is Map) {
       user.value = SessionUser.fromJson(
         Map<String, dynamic>.from(data['data'] as Map),
       );
+      return;
     }
+
+    user.value = null;
+    throw const FormatException('Format profil pengguna dari server tidak valid.');
   }
 
   void clear() {
+    // Batalkan secara logis semua respons profil yang masih tertunda.
+    _loadRequestId++;
     user.value = null;
   }
 }
