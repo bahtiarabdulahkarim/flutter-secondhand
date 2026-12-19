@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_mobil_motor_bekas/model/kendaraan_model.dart';
 import 'package:flutter_mobil_motor_bekas/services/session_service.dart';
+import 'package:flutter_mobil_motor_bekas/services/favorite_store.dart';
 
 void main() {
   group('Kendaraan.fromJson', () {
@@ -176,4 +179,117 @@ void main() {
       expect(user.isStaff, isFalse);
     });
   });
+
+  group('FavoriteStore', () {
+    test('mengantre toggle kendaraan yang sama sesuai urutan tekan', () async {
+      final firstRequest = Completer<void>();
+      final calls = <String>[];
+      final store = FavoriteStore.forTesting(
+        loadWishlistIds: () async => <String>{},
+        addWishlist: (id) {
+          calls.add('add:$id');
+          return firstRequest.future;
+        },
+        removeWishlist: (id) async {
+          calls.add('remove:$id');
+        },
+      );
+
+      final firstToggle = store.toggle('car-1');
+      expect(store.contains('car-1'), isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, ['add:car-1']);
+
+      final secondToggle = store.toggle('car-1');
+      expect(store.contains('car-1'), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, ['add:car-1']);
+
+      firstRequest.complete();
+      expect(await firstToggle, isNull);
+      expect(await secondToggle, isNull);
+      expect(calls, ['add:car-1', 'remove:car-1']);
+      expect(store.contains('car-1'), isFalse);
+    });
+
+    test('kegagalan mengembalikan ID ke status terkonfirmasi tanpa menghapus ID lain', () async {
+      final calls = <String>[];
+      final store = FavoriteStore.forTesting(
+        loadWishlistIds: () async => <String>{'car-1'},
+        addWishlist: (id) async {
+          calls.add('add:$id');
+        },
+        removeWishlist: (id) async {
+          calls.add('remove:$id');
+          throw StateError('server menolak perubahan');
+        },
+      );
+
+      await store.load();
+      final remove = store.toggle('car-1');
+      final add = store.toggle('car-2');
+
+      final removeError = await remove;
+      final addError = await add;
+
+      expect(removeError, contains('server menolak perubahan'));
+      expect(addError, isNull);
+      expect(calls, ['remove:car-1', 'add:car-2']);
+      expect(store.ids.value, {'car-1', 'car-2'});
+    });
+
+    test('clear mengisolasi sesi baru dari mutasi sesi sebelumnya', () async {
+      final oldRequest = Completer<void>();
+      final calls = <String>[];
+      final store = FavoriteStore.forTesting(
+        loadWishlistIds: () async => <String>{},
+        addWishlist: (id) {
+          calls.add('add:$id');
+          return id == 'old-car' ? oldRequest.future : Future<void>.value();
+        },
+        removeWishlist: (id) async {
+          calls.add('remove:$id');
+        },
+      );
+
+      final oldToggle = store.toggle('old-car');
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, ['add:old-car']);
+
+      store.clear();
+      expect(store.ids.value, isEmpty);
+
+      final newToggle = store.toggle('new-car');
+      oldRequest.complete();
+
+      expect(await oldToggle, isNull);
+      expect(await newToggle, isNull);
+      expect(calls, ['add:old-car', 'add:new-car']);
+      expect(store.ids.value, {'new-car'});
+    });
+
+    test('respons load dari sesi lama tidak mengisi favorit sesi baru', () async {
+      final oldLoad = Completer<Set<String>>();
+      var loadCount = 0;
+      final store = FavoriteStore.forTesting(
+        loadWishlistIds: () {
+          loadCount++;
+          return loadCount == 1
+              ? oldLoad.future
+              : Future<Set<String>>.value({'new-car'});
+        },
+        addWishlist: (id) async {},
+        removeWishlist: (id) async {},
+      );
+
+      final firstLoad = store.load();
+      store.clear();
+      await store.load();
+      oldLoad.complete({'old-car'});
+      await firstLoad;
+
+      expect(store.ids.value, {'new-car'});
+    });
+  });
+
 }
