@@ -23,7 +23,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> with SingleTickerProviderStateMixin {
+class _MainShellState extends State<MainShell> {
   static const int _home = 0;
   static const int _favorit = 1;
   static const int _chat = 2;
@@ -36,9 +36,7 @@ class _MainShellState extends State<MainShell> with SingleTickerProviderStateMix
 
   int _index = 0;
   int _favoriteRefreshToken = 0;
-  int _tabChangeRequest = 0;
   final Set<int> _visited = {0};
-  late final AnimationController _tabFadeController;
 
   // null = otomatis (melebar di layar >= 1100); true/false = pilihan pengguna
   bool? _railExtended;
@@ -53,12 +51,6 @@ class _MainShellState extends State<MainShell> with SingleTickerProviderStateMix
   void initState() {
     super.initState();
 
-    _tabFadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 180),
-      value: 1,
-    );
-
     _loadBadges();
     _badgeTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadBadges());
   }
@@ -66,7 +58,6 @@ class _MainShellState extends State<MainShell> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _badgeTimer?.cancel();
-    _tabFadeController.dispose();
     super.dispose();
   }
 
@@ -99,25 +90,18 @@ class _MainShellState extends State<MainShell> with SingleTickerProviderStateMix
       return;
     }
 
-    final requestId = ++_tabChangeRequest;
-    _tabFadeController.reverse().then((_) {
-      if (!mounted || requestId != _tabChangeRequest) return;
-
-      setState(() {
-        _index = index;
-        _visited.add(index);
-        if (index == _favorit) _favoriteRefreshToken++;
-      });
-
-      _tabFadeController.forward();
-      _loadBadges();
+    setState(() {
+      _index = index;
+      _visited.add(index);
+      if (index == _favorit) _favoriteRefreshToken++;
     });
+    _loadBadges();
   }
 
   Widget _page(int index) {
     switch (index) {
       case _home:
-        return const HomePage();
+        return HomePage(isActive: index == _home);
       case _favorit:
         return FavoritePage(refreshToken: _favoriteRefreshToken);
       case _chat:
@@ -130,17 +114,19 @@ class _MainShellState extends State<MainShell> with SingleTickerProviderStateMix
   }
 
   Widget _content() {
-    return FadeTransition(
-      opacity: _tabFadeController,
-      child: IndexedStack(
+    return IndexedStack(
       index: _index,
       children: List.generate(5, (i) {
         final visible = i == _index;
         final kept = _keepAlive.contains(i) && _visited.contains(i);
 
-        return (visible || kept) ? _page(i) : const SizedBox.shrink();
+        if (!visible && !kept) return const SizedBox.shrink();
+
+        return TickerMode(
+          enabled: visible,
+          child: _page(i),
+        );
       }),
-      ),
     );
   }
 
