@@ -507,7 +507,7 @@ class _HomePageState extends State<HomePage> {
               final colWidth =
                   (width - margin * 2 - gap * (columns - 1)) / columns;
               // Ruang tambahan menjaga kartu tetap muat setelah tipografi diperbesar.
-              final cardHeight = colWidth * 10 / 16 + 186;
+              final cardHeight = colWidth * 10 / 16 + 194;
 
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
