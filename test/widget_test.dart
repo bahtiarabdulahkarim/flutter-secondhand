@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_mobil_motor_bekas/model/kendaraan_model.dart';
+import 'package:flutter_mobil_motor_bekas/services/session_service.dart';
 
 void main() {
   group('Kendaraan.fromJson', () {
@@ -127,6 +128,52 @@ void main() {
       expect(kondisiLabelOf('needs_repair'), 'Perlu Perbaikan');
       expect(statusLabelOf('available'), 'Tersedia');
       expect(statusLabelOf('sold'), 'Terjual');
+    });
+  });
+
+  group('SessionUser role', () {
+    test('mengenali owner dan admin sebagai staff', () {
+      final owner = SessionUser.fromJson({
+        'id': 1,
+        'full_name': 'Pemilik',
+        'roles': ['owner'],
+      });
+      final admin = SessionUser.fromJson({
+        'id': 2,
+        'full_name': 'Admin',
+        'roles': ['admin'],
+      });
+
+      expect(owner.isOwner, isTrue);
+      expect(owner.isStaff, isTrue);
+      expect(owner.roleLabel, 'Owner');
+      expect(admin.isAdmin, isTrue);
+      expect(admin.isStaff, isTrue);
+      expect(admin.roleLabel, 'Admin');
+    });
+
+    test('pengguna tanpa role staff tetap menjadi pelanggan', () {
+      final customer = SessionUser.fromJson({
+        'id': 3,
+        'full_name': 'Pelanggan',
+        'roles': ['user'],
+      });
+
+      expect(customer.isOwner, isFalse);
+      expect(customer.isAdmin, isFalse);
+      expect(customer.isStaff, isFalse);
+      expect(customer.roleLabel, 'Pelanggan');
+    });
+
+    test('format roles tidak valid diperlakukan sebagai tanpa role', () {
+      final user = SessionUser.fromJson({
+        'id': 4,
+        'full_name': 'Pengguna',
+        'roles': 'admin',
+      });
+
+      expect(user.roles, isEmpty);
+      expect(user.isStaff, isFalse);
     });
   });
 }
