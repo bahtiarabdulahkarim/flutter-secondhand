@@ -155,13 +155,14 @@ class AppText {
     );
   }
 
-  // label-uppercase: 11px, 700, spasi 0.12em
+  // Label dibuat sedikit lebih besar dan spasinya lebih terkendali
+  // agar tetap terbaca pada badge, metadata, dan label bagian.
   static TextStyle label({Color? color}) {
     return GoogleFonts.plusJakartaSans(
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
-      letterSpacing: 0.12 * 11,
-      height: 16 / 11,
+      letterSpacing: 0.06 * 12,
+      height: 1.45,
       color: color ?? AppColors.textMuted,
     );
   }
@@ -219,7 +220,7 @@ class AtelierTheme {
       titleMedium: body(16, weight: FontWeight.w600),
       bodyLarge: body(16),
       bodyMedium: body(14),
-      bodySmall: body(12),
+      bodySmall: body(13),
     );
 
     final colorScheme = ColorScheme(
