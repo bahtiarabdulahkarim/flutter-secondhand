@@ -443,7 +443,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     required ValueChanged<T?> onChanged,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       isExpanded: true,
       dropdownColor: AppColors.surfaceElevated,
       decoration: InputDecoration(labelText: label),
