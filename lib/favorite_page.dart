@@ -9,7 +9,9 @@ import 'widgets/common.dart';
 
 // Daftar kendaraan yang disimpan pengguna (wishlist)
 class FavoritePage extends StatefulWidget {
-  const FavoritePage({super.key});
+  const FavoritePage({super.key, this.refreshToken = 0});
+
+  final int refreshToken;
 
   @override
   State<FavoritePage> createState() => _FavoritePageState();
@@ -19,12 +21,23 @@ class _FavoritePageState extends State<FavoritePage> {
   List<Kendaraan> _items = [];
   bool _loading = true;
   String? _error;
+  int _loadRequestId = 0;
 
   @override
   void initState() {
     super.initState();
     FavoriteStore.instance.ids.addListener(_onChanged);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant FavoritePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load(showLoading: false);
+      });
+    }
   }
 
   @override
@@ -37,9 +50,11 @@ class _FavoritePageState extends State<FavoritePage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
+    final requestId = ++_loadRequestId;
+
     setState(() {
-      _loading = true;
+      if (showLoading || _items.isEmpty) _loading = true;
       _error = null;
     });
 
@@ -57,14 +72,14 @@ class _FavoritePageState extends State<FavoritePage> {
         }
       }
 
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _items = items;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _loading = false;
@@ -119,7 +134,11 @@ class _FavoritePageState extends State<FavoritePage> {
                   final gap = width < 700 ? 12.0 : 20.0;
                   final columns = width >= 1100 ? 3 : (width >= 700 ? 2 : 1);
                   final colWidth = (width - margin * 2 - gap * (columns - 1)) / columns;
-                  final cardHeight = colWidth * 10 / 16 + 178;
+                  final textScale = MediaQuery.textScalerOf(context).scale(1);
+                  final textScaleAllowance = ((textScale - 1) * 180)
+                      .clamp(0.0, 120.0);
+                  final cardHeight =
+                      colWidth * 10 / 16 + 178 + textScaleAllowance;
 
                   return GridView.builder(
                     padding: EdgeInsets.fromLTRB(margin, 8, margin, 32),

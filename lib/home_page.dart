@@ -67,7 +67,13 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
+    // Jangan menahan katalog awal hanya karena endpoint kategori lambat.
     _loadKendaraan();
+    _loadCategories().then((_) {
+      if (mounted && _kategoriAktif != 'Semua') {
+        _loadKendaraan();
+      }
+    });
     FavoriteStore.instance.load();
     FavoriteStore.instance.ids.addListener(_onFavoriteChanged);
 
@@ -93,12 +99,46 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  final Map<String, String> _categorySlugs = {};
+
+  Future<void> _loadCategories() async {
+    try {
+      final response = await ApiService.instance.getCategories();
+      final responseData = response.data;
+      final rawData = responseData is Map ? responseData['data'] : null;
+      if (rawData is! List) return;
+
+      for (final item in rawData) {
+        if (item is! Map) continue;
+        final name = item['name']?.toString().trim().toLowerCase();
+        final slug = item['slug']?.toString().trim().toLowerCase();
+        if (name != null && name.isNotEmpty && slug != null && slug.isNotEmpty) {
+          _categorySlugs[name] = slug;
+          if (name.contains('mobil') || slug.contains('mobil')) {
+            _categorySlugs['mobil'] = slug;
+          }
+          if (name.contains('motor') || slug.contains('motor')) {
+            _categorySlugs['motor'] = slug;
+          }
+        }
+      }
+    } catch (_) {
+      // Filter lokal tetap tersedia jika endpoint kategori sedang tidak bisa diakses.
+    }
+  }
+
+  int _loadRequestId = 0;
+
   Future<void> _loadKendaraan({bool append = false}) async {
+    if (append && (_isLoading || _isLoadingMore || !_hasMore)) return;
+    final requestId = ++_loadRequestId;
+
     if (append) {
       setState(() => _isLoadingMore = true);
     } else {
       setState(() {
         _isLoading = true;
+        _isLoadingMore = false;
         _errorMessage = null;
         _page = 1;
       });
@@ -106,31 +146,43 @@ class _HomePageState extends State<HomePage> {
 
     try {
       final nextPage = append ? _page + 1 : 1;
-
       final response = await ApiService.instance.getVehicles(
         page: nextPage,
         limit: _pageSize,
         search: _searchController.text.trim(),
+        category: _categorySlugs[_kategoriAktif.toLowerCase()],
         status: _isStaff ? _statusAktif : null,
+        sort: switch (_urutanHarga) {
+          'Termurah' => 'price_asc',
+          'Termahal' => 'price_desc',
+          _ => 'newest',
+        },
       );
 
-      final List<dynamic> data = response.data['data'] ?? [];
-
+      final responseData = response.data;
+      final rawData = responseData is Map ? responseData['data'] : null;
+      final List<dynamic> data = rawData is List ? rawData : <dynamic>[];
       final hasil = data
-          .map((item) => Kendaraan.fromJson(Map<String, dynamic>.from(item)))
+          .map((item) => Kendaraan.fromJson(Map<String, dynamic>.from(item as Map)))
           .toList();
+      final pagination = responseData is Map && responseData['pagination'] is Map
+          ? Map<String, dynamic>.from(responseData['pagination'] as Map)
+          : <String, dynamic>{};
+      final totalPages = int.tryParse('${pagination['totalPages'] ?? ''}');
 
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _daftarKendaraan = append ? [..._daftarKendaraan, ...hasil] : hasil;
         _page = nextPage;
-        _hasMore = hasil.length >= _pageSize;
+        _hasMore = totalPages != null
+            ? nextPage < totalPages
+            : hasil.length >= _pageSize;
         _isLoading = false;
         _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _isLoading = false;
@@ -167,15 +219,9 @@ class _HomePageState extends State<HomePage> {
         'Semua' => true,
         'Unggulan' => k.unggulan,
         'Favorit' => FavoriteStore.instance.contains(k.id),
-        _ => k.kategori.toLowerCase() == _kategoriAktif.toLowerCase(),
+        _ => k.kategori.toLowerCase().contains(_kategoriAktif.toLowerCase()),
       };
     }).toList();
-
-    if (_urutanHarga == 'Termurah') {
-      hasil.sort((a, b) => a.harga.compareTo(b.harga));
-    } else if (_urutanHarga == 'Termahal') {
-      hasil.sort((a, b) => b.harga.compareTo(a.harga));
-    }
 
     return hasil;
   }
@@ -460,7 +506,12 @@ class _HomePageState extends State<HomePage> {
               final columns = width >= 1100 ? 3 : (width >= 700 ? 2 : 1);
               final colWidth =
                   (width - margin * 2 - gap * (columns - 1)) / columns;
-              final cardHeight = colWidth * 10 / 16 + 178;
+              // Pertahankan ruang kartu saat ukuran teks sistem diperbesar.
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final textScaleAllowance =
+                  ((textScale - 1) * 180).clamp(0.0, 120.0);
+              final cardHeight =
+                  colWidth * 10 / 16 + 194 + textScaleAllowance;
 
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -499,7 +550,10 @@ class _HomePageState extends State<HomePage> {
                                 tooltip: 'Urutkan harga',
                                 color: AppColors.surfaceElevated,
                                 initialValue: _urutanHarga,
-                                onSelected: (v) => setState(() => _urutanHarga = v),
+                                onSelected: (v) {
+                                  setState(() => _urutanHarga = v);
+                                  _loadKendaraan();
+                                },
                                 itemBuilder: (_) => const [
                                   PopupMenuItem(value: 'Default', child: Text('Urutan standar')),
                                   PopupMenuItem(value: 'Termurah', child: Text('Harga termurah')),
@@ -539,7 +593,12 @@ class _HomePageState extends State<HomePage> {
                                   _chip(
                                     label,
                                     _kategoriAktif == label,
-                                    () => setState(() => _kategoriAktif = label),
+                                    () {
+                                      setState(() => _kategoriAktif = label);
+                                      if (label == 'Mobil' || label == 'Motor' || label == 'Semua') {
+                                        _loadKendaraan();
+                                      }
+                                    },
                                   ),
                               ],
                             ),

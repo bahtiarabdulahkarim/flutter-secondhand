@@ -307,15 +307,31 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     }
   }
 
-  String? _required(String? value, String label) {
+  String? _required(
+    String? value,
+    String label, {
+    int? maxLength,
+  }) {
     if (value == null || value.trim().isEmpty) return '$label wajib diisi';
+    if (maxLength != null && value.trim().length > maxLength) {
+      return '$label maksimal $maxLength karakter';
+    }
 
     return null;
   }
 
-  String? _optionalInt(String? value, String label) {
+  String? _optionalInt(
+    String? value,
+    String label, {
+    int? min,
+    int? max,
+  }) {
     if (value == null || value.trim().isEmpty) return null;
-    if (int.tryParse(value.trim()) == null) return '$label harus berupa angka';
+
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null) return '$label harus berupa bilangan bulat';
+    if (min != null && parsed < min) return '$label minimal $min';
+    if (max != null && parsed > max) return '$label maksimal $max';
 
     return null;
   }
@@ -427,7 +443,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     required ValueChanged<T?> onChanged,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       isExpanded: true,
       dropdownColor: AppColors.surfaceElevated,
       decoration: InputDecoration(labelText: label),
@@ -476,11 +492,37 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   color: AppColors.canvas.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(2),
                 ),
-                child: Text('Jadikan utama', style: AppText.body(10, color: AppColors.goldLight)),
+                child: Text('Jadikan utama', style: AppText.body(12, color: AppColors.goldLight)),
               ),
             ),
           ),
       ],
+    );
+  }
+
+
+  Widget _responsivePair(Widget first, Widget second) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 520) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              const SizedBox(height: 12),
+              second,
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
     );
   }
 
@@ -573,7 +615,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                         children: [
                                           Icon(Icons.add_photo_alternate_outlined, color: AppColors.gold),
                                           SizedBox(height: 6),
-                                          Text('Tambah foto', style: TextStyle(fontSize: 12)),
+                                          Text('Tambah foto', style: AppText.body(13, weight: FontWeight.w600)),
                                         ],
                                       ),
                                     ),
@@ -617,7 +659,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   '${_newImages.length} foto baru akan diunggah saat disimpan.',
-                                  style: AppText.body(12, color: AppColors.textMuted),
+                                  style: AppText.body(13, color: AppColors.textMuted),
                                 ),
                               ),
                             _section('Identitas unit'),
@@ -683,7 +725,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                             TextFormField(
                               controller: _kode,
                               decoration: const InputDecoration(labelText: 'Kode unit'),
-                              validator: (v) => _required(v, 'Kode unit'),
+                              validator: (v) => _required(v, 'Kode unit', maxLength: 30),
                             ),
                             _gap(),
                             TextFormField(
@@ -692,7 +734,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 labelText: 'Nama / judul listing',
                                 hintText: 'Contoh: Toyota Avanza 1.3 G 2022',
                               ),
-                              validator: (v) => _required(v, 'Nama unit'),
+                              validator: (v) => _required(v, 'Nama unit', maxLength: 150),
                             ),
                             _section('Harga & spesifikasi'),
                             TextFormField(
@@ -703,81 +745,73 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 prefixText: 'Rp ',
                               ),
                               validator: (v) =>
-                                  _required(v, 'Harga') ?? _optionalInt(v, 'Harga'),
+                                  _required(v, 'Harga') ??
+                                  _optionalInt(v, 'Harga', min: 1, max: 9999999999999),
                             ),
                             _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _tahun,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Tahun'),
-                                    validator: (v) =>
-                                        _required(v, 'Tahun') ?? _optionalInt(v, 'Tahun'),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _kilometer,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Kilometer'),
-                                    validator: (v) => _optionalInt(v, 'Kilometer'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _dropdown<String>(
-                                    label: 'Transmisi',
-                                    value: _transmisi.contains(_selectedTransmisi) ? _selectedTransmisi : null,
-                                    items: [
-                                      for (final t in _transmisi)
-                                        DropdownMenuItem(value: t, child: Text(t)),
-                                    ],
-                                    onChanged: (v) => setState(() => _selectedTransmisi = v),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _dropdown<String>(
-                                    label: 'Bahan bakar',
-                                    value: _bahanBakar.contains(_selectedBahanBakar) ? _selectedBahanBakar : null,
-                                    items: [
-                                      for (final b in _bahanBakar)
-                                        DropdownMenuItem(value: b, child: Text(b)),
-                                    ],
-                                    onChanged: (v) => setState(() => _selectedBahanBakar = v),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _warna,
-                                    decoration: const InputDecoration(labelText: 'Warna'),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _mesinCc,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Kapasitas mesin',
-                                      suffixText: 'cc',
+                            _responsivePair(
+                              TextFormField(
+                                controller: _tahun,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(labelText: 'Tahun'),
+                                validator: (v) =>
+                                    _required(v, 'Tahun') ??
+                                    _optionalInt(
+                                      v,
+                                      'Tahun',
+                                      min: 1901,
+                                      max: DateTime.now().year,
                                     ),
-                                    validator: (v) => _optionalInt(v, 'Kapasitas mesin'),
-                                  ),
+                              ),
+                              TextFormField(
+                                controller: _kilometer,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(labelText: 'Kilometer'),
+                                validator: (v) =>
+                                    _optionalInt(v, 'Kilometer', min: 0, max: 4294967295),
+                              ),
+                            ),
+                            _gap(),
+                            _responsivePair(
+                              _dropdown<String>(
+                                label: 'Transmisi',
+                                value: _transmisi.contains(_selectedTransmisi)
+                                    ? _selectedTransmisi
+                                    : null,
+                                items: [
+                                  for (final t in _transmisi)
+                                    DropdownMenuItem(value: t, child: Text(t)),
+                                ],
+                                onChanged: (v) => setState(() => _selectedTransmisi = v),
+                              ),
+                              _dropdown<String>(
+                                label: 'Bahan bakar',
+                                value: _bahanBakar.contains(_selectedBahanBakar)
+                                    ? _selectedBahanBakar
+                                    : null,
+                                items: [
+                                  for (final b in _bahanBakar)
+                                    DropdownMenuItem(value: b, child: Text(b)),
+                                ],
+                                onChanged: (v) => setState(() => _selectedBahanBakar = v),
+                              ),
+                            ),
+                            _gap(),
+                            _responsivePair(
+                              TextFormField(
+                                controller: _warna,
+                                decoration: const InputDecoration(labelText: 'Warna'),
+                              ),
+                              TextFormField(
+                                controller: _mesinCc,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Kapasitas mesin',
+                                  suffixText: 'cc',
                                 ),
-                              ],
+                                validator: (v) =>
+                                    _optionalInt(v, 'Kapasitas mesin', min: 0, max: 4294967295),
+                              ),
                             ),
                             _gap(),
                             _dropdown<String>(

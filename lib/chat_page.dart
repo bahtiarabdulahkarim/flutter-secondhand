@@ -395,7 +395,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 child: Text(
                   _time(m['sent_at']),
                   style: AppText.body(
-                    10,
+                    12,
                     color: isMine
                         ? AppColors.canvas.withValues(alpha: 0.65)
                         : AppColors.textMuted,
@@ -506,7 +506,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         ? 'Tentang ${widget.vehicleName}'
                         : 'Balasan biasanya dalam beberapa jam',
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.body(11, color: AppColors.textMuted),
+                    style: AppText.body(12, color: AppColors.textMuted),
                   ),
                 ],
               ),

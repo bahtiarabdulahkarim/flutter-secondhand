@@ -57,11 +57,10 @@ class _IntroScreenState extends State<IntroScreen>
       ((progress - 0.35) / 0.30).clamp(0.0, 1.0),
     );
 
-    final logoWidth =
-        (screenWidth * 0.82).clamp(300.0, 650.0);
+    final logoWidth = (screenWidth * 0.82).clamp(180.0, 650.0);
 
-    final sWidth = logoWidth * 0.19;
-    final textWidth = logoWidth * 0.76;
+    final sWidth = logoWidth * 0.18;
+    final textWidth = logoWidth * 0.75;
 
     return SizedBox(
       width: logoWidth,
@@ -82,7 +81,7 @@ class _IntroScreenState extends State<IntroScreen>
             ),
           ),
 
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
 
           Opacity(
             opacity: textOpacity,
@@ -128,13 +127,13 @@ class _IntroScreenState extends State<IntroScreen>
 
                 Opacity(
                   opacity: taglineOpacity,
-                  child: const Text(
+                  child: Text(
                     'DRIVE BETTER, BUY SMARTER.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFFD6B76A),
-                      fontSize: 14,
-                      letterSpacing: 4,
+                      color: const Color(0xFFD6B76A),
+                      fontSize: screenWidth < 360 ? 12 : 14,
+                      letterSpacing: screenWidth < 360 ? 2.5 : 4,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

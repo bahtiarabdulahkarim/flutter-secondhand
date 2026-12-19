@@ -152,7 +152,7 @@ class _UserAdminPageState extends State<UserAdminPage> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 'Hanya owner yang dapat mengubah role dan status akun.',
-                style: AppText.body(12, color: AppColors.textMuted),
+                style: AppText.body(13, color: AppColors.textMuted),
               ),
             ),
           Expanded(
@@ -205,7 +205,7 @@ class _UserAdminPageState extends State<UserAdminPage> {
                                     Text(
                                       user['email']?.toString() ?? '',
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppText.body(12, color: AppColors.textMuted),
+                                      style: AppText.body(13, color: AppColors.textMuted),
                                     ),
                                     const SizedBox(height: 8),
                                     Wrap(

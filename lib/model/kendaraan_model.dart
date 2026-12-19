@@ -1,3 +1,52 @@
+int _parsePrice(dynamic rawPrice) {
+  if (rawPrice is num) return rawPrice.round();
+
+  if (rawPrice is String) {
+    return double.tryParse(rawPrice)?.round() ?? 0;
+  }
+
+  // Beberapa endpoint mengirim Decimal sebagai {s, e, d}.
+  // Digit disimpan dalam kelompok basis 10^7.
+  if (rawPrice is Map) {
+    final digits = rawPrice['d'];
+    final exponent = int.tryParse(rawPrice['e']?.toString() ?? '');
+    final sign = int.tryParse(rawPrice['s']?.toString() ?? '');
+
+    if (digits is! List || digits.isEmpty || exponent == null || sign == null) {
+      return 0;
+    }
+
+    final chunks = <String>[];
+    for (var i = 0; i < digits.length; i++) {
+      final chunk = int.tryParse(digits[i]?.toString() ?? '');
+      if (chunk == null || chunk < 0 || chunk >= 10000000) return 0;
+      chunks.add(i == 0 ? chunk.toString() : chunk.toString().padLeft(7, '0'));
+    }
+
+    final coefficient = chunks.join();
+    final scale = exponent - (coefficient.length - 1);
+    String value;
+
+    if (scale >= 0) {
+      value = coefficient + ('0' * scale);
+    } else {
+      final decimalPosition = coefficient.length + scale;
+      if (decimalPosition > 0) {
+        value =
+            '${coefficient.substring(0, decimalPosition)}.'
+            '${coefficient.substring(decimalPosition)}';
+      } else {
+        value = '0.${'0' * -decimalPosition}$coefficient';
+      }
+    }
+
+    final parsed = double.tryParse(sign < 0 ? '-$value' : value);
+    return parsed?.round() ?? 0;
+  }
+
+  return 0;
+}
+
 class VehicleImage {
   final String id;
   final String url;
@@ -89,12 +138,20 @@ class Kendaraan {
         ? Map<String, dynamic>.from(model['brands'] as Map)
         : <String, dynamic>{};
 
-    final rawImages = (json['vehicle_images'] as List<dynamic>?) ?? [];
-
-    final images = rawImages
-        .map((item) => VehicleImage.fromJson(Map<String, dynamic>.from(item as Map)))
-        .where((image) => image.url.isNotEmpty)
-        .toList();
+    // Respons API yang tidak memiliki daftar gambar atau berisi item
+    // yang tidak valid tidak boleh membuat seluruh data kendaraan gagal dibaca.
+    final rawImages = json['vehicle_images'];
+    final images = rawImages is List
+        ? rawImages
+            .whereType<Map>()
+            .map(
+              (item) => VehicleImage.fromJson(
+                Map<String, dynamic>.from(item),
+              ),
+            )
+            .where((image) => image.url.isNotEmpty)
+            .toList()
+        : <VehicleImage>[];
 
     String imageUrl = '';
 
@@ -104,7 +161,7 @@ class Kendaraan {
     }
 
     final mileage = int.tryParse(json['mileage']?.toString() ?? '') ?? 0;
-    final price = double.tryParse(json['price']?.toString() ?? '')?.round() ?? 0;
+    final price = _parsePrice(json['price']);
     final year = int.tryParse(json['year']?.toString() ?? '') ?? 0;
 
     return Kendaraan(

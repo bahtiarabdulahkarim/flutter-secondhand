@@ -1,6 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Token geometri agar komponen memakai skala radius dan spacing yang konsisten.
+class AppRadii {
+  AppRadii._();
+
+  static const double tight = 2;
+  static const double control = 4;
+  static const double dialog = 8;
+  static const double pill = 999;
+}
+
+class AppSpacing {
+  AppSpacing._();
+
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+}
+
 // Palet warna Obsidian Atelier (gelap) dan versi terang "Ivory Atelier".
 class AppPalette {
   final Color canvas;
@@ -64,8 +85,8 @@ class AppPalette {
     canvas: Color(0xFFF7F4ED),
     surface: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFEFEAE0),
-    gold: Color(0xFF9A7A2B),
-    goldLight: Color(0xFFB8943E),
+    gold: Color(0xFF806016),
+    goldLight: Color(0xFF765A16),
     goldDark: Color(0xFF7A5F1F),
     textPrimary: Color(0xFF17140D),
     textSecondary: Color(0xFF3B362C),
@@ -74,9 +95,9 @@ class AppPalette {
     success: Color(0xFF2F7D4D),
     hairline: Color(0x1A17140D),
     hairlineStrong: Color(0x2917140D),
-    hairlineGold: Color(0x599A7A2B),
-    hairlineGoldStrong: Color(0x809A7A2B),
-    goldTint: Color(0x1F9A7A2B),
+    hairlineGold: Color(0x59806016),
+    hairlineGoldStrong: Color(0x80806016),
+    goldTint: Color(0x1F806016),
   );
 }
 
@@ -110,7 +131,7 @@ class AppText {
   AppText._();
 
   static TextStyle display(double size, {FontWeight? weight, Color? color}) {
-    return GoogleFonts.syne(
+    return GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight ?? FontWeight.w700,
       letterSpacing: -0.01 * size,
@@ -125,7 +146,7 @@ class AppText {
     Color? color,
     double? height,
   }) {
-    return GoogleFonts.plusJakartaSans(
+    return GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight ?? FontWeight.w400,
       letterSpacing: 0.01 * size,
@@ -134,20 +155,21 @@ class AppText {
     );
   }
 
-  // label-uppercase: 11px, 700, spasi 0.12em
+  // Label dibuat sedikit lebih besar dan spasinya lebih terkendali
+  // agar tetap terbaca pada badge, metadata, dan label bagian.
   static TextStyle label({Color? color}) {
-    return GoogleFonts.plusJakartaSans(
-      fontSize: 11,
+    return GoogleFonts.inter(
+      fontSize: 12,
       fontWeight: FontWeight.w700,
-      letterSpacing: 0.12 * 11,
-      height: 16 / 11,
+      letterSpacing: 0.03 * 12,
+      height: 1.45,
       color: color ?? AppColors.textMuted,
     );
   }
 
   // label-numeric-lg: angka harga
   static TextStyle price({double size = 22, Color? color}) {
-    return GoogleFonts.plusJakartaSans(
+    return GoogleFonts.inter(
       fontSize: size,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.01 * size,
@@ -167,7 +189,7 @@ class AtelierTheme {
   static ThemeData _build(AppPalette p, Brightness brightness) {
     final base = ThemeData(brightness: brightness, useMaterial3: true);
 
-    TextStyle display(double size, FontWeight weight) => GoogleFonts.syne(
+    TextStyle display(double size, FontWeight weight) => GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight,
       letterSpacing: -0.01 * size,
@@ -176,18 +198,18 @@ class AtelierTheme {
     );
 
     TextStyle body(double size, {FontWeight? weight, Color? color}) =>
-        GoogleFonts.plusJakartaSans(
+        GoogleFonts.inter(
           fontSize: size,
           fontWeight: weight ?? FontWeight.w400,
           letterSpacing: 0.01 * size,
           color: color ?? p.textPrimary,
         );
 
-    final plusJakarta = GoogleFonts.plusJakartaSansTextTheme(
+    final interTheme = GoogleFonts.interTextTheme(
       base.textTheme,
     ).apply(bodyColor: p.textPrimary, displayColor: p.textPrimary);
 
-    final textTheme = plusJakarta.copyWith(
+    final textTheme = interTheme.copyWith(
       displayLarge: display(56, FontWeight.w700),
       displayMedium: display(40, FontWeight.w700),
       displaySmall: display(32, FontWeight.w700),
@@ -198,7 +220,7 @@ class AtelierTheme {
       titleMedium: body(16, weight: FontWeight.w600),
       bodyLarge: body(16),
       bodyMedium: body(14),
-      bodySmall: body(12),
+      bodySmall: body(13),
     );
 
     final colorScheme = ColorScheme(
@@ -227,12 +249,12 @@ class AtelierTheme {
 
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadii.control),
         borderSide: BorderSide(color: color, width: width),
       );
     }
 
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control));
 
     return base.copyWith(
       colorScheme: colorScheme,
@@ -324,7 +346,7 @@ class AtelierTheme {
         contentTextStyle: body(14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           side: BorderSide(color: p.hairlineGoldStrong),
         ),
       ),
@@ -352,7 +374,7 @@ class AtelierTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => body(
-            11,
+            12,
             weight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,

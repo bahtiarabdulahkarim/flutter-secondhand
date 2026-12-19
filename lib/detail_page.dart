@@ -257,7 +257,7 @@ class _DetailPageState extends State<DetailPage> {
                     flex: 4,
                     child: Text(
                       rows[i].key,
-                      style: AppText.body(12, color: AppColors.textSecondary),
+                      style: AppText.body(13, color: AppColors.textSecondary),
                     ),
                   ),
                   Expanded(
@@ -265,7 +265,7 @@ class _DetailPageState extends State<DetailPage> {
                     child: Text(
                       rows[i].value.isEmpty ? '-' : rows[i].value,
                       textAlign: TextAlign.right,
-                      style: AppText.body(13, weight: FontWeight.w700),
+                      style: AppText.body(14, weight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -400,28 +400,41 @@ class _DetailPageState extends State<DetailPage> {
                     heightFactor: 1,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 900),
-                      child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _openChat,
-                          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                          label: const Text('Chat Admin'),
-                        ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final chatButton = OutlinedButton.icon(
+                            onPressed: _openChat,
+                            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                            label: const Text('Chat Admin'),
+                          );
+                          final bookingButton = FilledButton.icon(
+                            onPressed: _k.tersedia ? _bookTestDrive : null,
+                            icon: const Icon(Icons.event_available_rounded, size: 18),
+                            label: Text(
+                              _k.tersedia ? 'Booking Test Drive' : _k.statusLabel,
+                            ),
+                          );
+
+                          if (constraints.maxWidth < 380) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                chatButton,
+                                const SizedBox(height: 8),
+                                bookingButton,
+                              ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(child: chatButton),
+                              const SizedBox(width: 12),
+                              Expanded(flex: 2, child: bookingButton),
+                            ],
+                          );
+                        },
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: _k.tersedia ? _bookTestDrive : null,
-                          icon: const Icon(Icons.event_available_rounded, size: 18),
-                          label: Text(
-                            _k.tersedia ? 'Booking Test Drive' : _k.statusLabel,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                     ),
                   ),
                 ),

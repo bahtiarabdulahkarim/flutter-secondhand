@@ -33,7 +33,7 @@ Future<bool> confirmDialog(
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceElevated,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadii.dialog),
         side: BorderSide(color: AppColors.hairlineGoldStrong),
       ),
       title: Text(title, style: AppText.display(20, weight: FontWeight.w600)),
@@ -71,7 +71,7 @@ class HairlineCard extends StatelessWidget {
   const HairlineCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.color,
     this.borderColor,
     this.onTap,
@@ -82,7 +82,7 @@ class HairlineCard extends StatelessWidget {
     return Material(
       color: color ?? AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadii.control),
         side: BorderSide(color: borderColor ?? AppColors.hairline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -126,7 +126,7 @@ class MicroBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.canvas.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(AppRadii.tight),
         border: Border.all(color: tone.withValues(alpha: 0.7)),
       ),
       child: Row(
@@ -174,19 +174,19 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 44, color: AppColors.goldDark),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               textAlign: TextAlign.center,
               style: AppText.display(20, weight: FontWeight.w600),
             ),
             if (message != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 message!,
                 textAlign: TextAlign.center,
@@ -205,17 +205,27 @@ class EmptyState extends StatelessWidget {
 class NetImage extends StatelessWidget {
   final String url;
   final BoxFit fit;
+  final String? semanticLabel;
 
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover});
+  const NetImage(
+    this.url, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.semanticLabel,
+  });
 
   Widget _placeholder() {
     return Container(
       color: AppColors.surfaceElevated,
       alignment: Alignment.center,
-      child: Icon(
-        Icons.directions_car_filled_outlined,
-        color: AppColors.goldDark,
-        size: 36,
+      child: Semantics(
+        image: true,
+        label: semanticLabel ?? 'Gambar tidak tersedia',
+        child: Icon(
+          Icons.directions_car_filled_outlined,
+          color: AppColors.goldDark,
+          size: 36,
+        ),
       ),
     );
   }
@@ -227,9 +237,28 @@ class NetImage extends StatelessWidget {
     return Image.network(
       url,
       fit: fit,
+      semanticLabel: semanticLabel,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
-        return Container(color: AppColors.surfaceElevated);
+        return Container(
+          color: AppColors.surfaceElevated,
+          alignment: Alignment.center,
+          child: Semantics(
+            label: 'Memuat gambar',
+            liveRegion: true,
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                value: progress.expectedTotalBytes == null
+                    ? null
+                    : progress.cumulativeBytesLoaded /
+                          progress.expectedTotalBytes!,
+              ),
+            ),
+          ),
+        );
       },
       errorBuilder: (context, error, stackTrace) => _placeholder(),
     );
@@ -271,7 +300,7 @@ class _VehicleCardState extends State<VehicleCard> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.body(12, weight: FontWeight.w600),
+            style: AppText.body(13, weight: FontWeight.w600),
           ),
         ],
       ),
@@ -288,7 +317,7 @@ class _VehicleCardState extends State<VehicleCard> {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadii.control),
           border: Border.all(
             // Specular edge: garis tepi menyala emas saat hover
             color: _hover
@@ -307,7 +336,7 @@ class _VehicleCardState extends State<VehicleCard> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    NetImage(k.gambar),
+                    NetImage(k.gambar, semanticLabel: 'Gambar ${k.nama}'),
                     Positioned(
                       left: 10,
                       bottom: 10,
@@ -328,6 +357,9 @@ class _VehicleCardState extends State<VehicleCard> {
                         children: [
                           if (widget.staffMenu != null) widget.staffMenu!,
                           IconButton(
+                            tooltip: widget.favorit
+                                ? 'Hapus dari favorit'
+                                : 'Tambah ke favorit',
                             onPressed: widget.onFavorite,
                             visualDensity: VisualDensity.compact,
                             style: IconButton.styleFrom(
@@ -351,7 +383,7 @@ class _VehicleCardState extends State<VehicleCard> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -359,7 +391,7 @@ class _VehicleCardState extends State<VehicleCard> {
                       k.nama,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.display(17, weight: FontWeight.w600),
+                      style: AppText.display(18, weight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -369,7 +401,7 @@ class _VehicleCardState extends State<VehicleCard> {
                         _spec('Trans.', k.transmisi),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     const Divider(),
                     const SizedBox(height: 12),
                     Text(k.hargaFormat, style: AppText.price(size: 20)),

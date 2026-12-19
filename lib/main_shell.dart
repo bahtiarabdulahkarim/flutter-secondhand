@@ -23,7 +23,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with SingleTickerProviderStateMixin {
   static const int _home = 0;
   static const int _favorit = 1;
   static const int _chat = 2;
@@ -35,7 +35,10 @@ class _MainShellState extends State<MainShell> {
   static const Set<int> _keepAlive = {_home, _favorit, _profil};
 
   int _index = 0;
+  int _favoriteRefreshToken = 0;
+  int _tabChangeRequest = 0;
   final Set<int> _visited = {0};
+  late final AnimationController _tabFadeController;
 
   // null = otomatis (melebar di layar >= 1100); true/false = pilihan pengguna
   bool? _railExtended;
@@ -50,6 +53,12 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
 
+    _tabFadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+      value: 1,
+    );
+
     _loadBadges();
     _badgeTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadBadges());
   }
@@ -57,6 +66,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     _badgeTimer?.cancel();
+    _tabFadeController.dispose();
     super.dispose();
   }
 
@@ -81,12 +91,27 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _select(int index) {
-    setState(() {
-      _index = index;
-      _visited.add(index);
-    });
+    if (index == _index) {
+      if (index == _favorit) {
+        setState(() => _favoriteRefreshToken++);
+      }
+      _loadBadges();
+      return;
+    }
 
-    _loadBadges();
+    final requestId = ++_tabChangeRequest;
+    _tabFadeController.reverse().then((_) {
+      if (!mounted || requestId != _tabChangeRequest) return;
+
+      setState(() {
+        _index = index;
+        _visited.add(index);
+        if (index == _favorit) _favoriteRefreshToken++;
+      });
+
+      _tabFadeController.forward();
+      _loadBadges();
+    });
   }
 
   Widget _page(int index) {
@@ -94,7 +119,7 @@ class _MainShellState extends State<MainShell> {
       case _home:
         return const HomePage();
       case _favorit:
-        return const FavoritePage();
+        return FavoritePage(refreshToken: _favoriteRefreshToken);
       case _chat:
         return _isStaff ? const InboxPage() : const ChatPage();
       case _notif:
@@ -105,7 +130,9 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _content() {
-    return IndexedStack(
+    return FadeTransition(
+      opacity: _tabFadeController,
+      child: IndexedStack(
       index: _index,
       children: List.generate(5, (i) {
         final visible = i == _index;
@@ -113,6 +140,7 @@ class _MainShellState extends State<MainShell> {
 
         return (visible || kept) ? _page(i) : const SizedBox.shrink();
       }),
+      ),
     );
   }
 

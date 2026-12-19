@@ -73,7 +73,7 @@ class _LandingPageState extends State<LandingPage> {
             Text('SECONDHAND', style: AppText.display(16)),
             Text(
               'DRIVE BETTER, BUY SMARTER.',
-              style: AppText.label(color: AppColors.gold).copyWith(fontSize: 8, letterSpacing: 1),
+              style: AppText.label(color: AppColors.gold).copyWith(fontSize: 12, letterSpacing: 0.6),
             ),
           ],
         ),
@@ -89,18 +89,44 @@ class _LandingPageState extends State<LandingPage> {
         title: _brand(),
         actions: [
           const ThemeToggleButton(),
-          TextButton(onPressed: _openLogin, child: const Text('Masuk')),
-          Padding(
-            padding: const EdgeInsets.only(right: 12, left: 4),
-            child: FilledButton(
-              onPressed: () => _openLogin(register: true),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 38),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: const Text('Daftar'),
+          if (MediaQuery.sizeOf(context).width < 520)
+            PopupMenuButton<String>(
+              tooltip: 'Menu akun',
+              onSelected: (value) {
+                if (value == 'login') {
+                  _openLogin();
+                } else if (value == 'register') {
+                  _openLogin(register: true);
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'login',
+                  child: Text('Masuk'),
+                ),
+                PopupMenuItem(
+                  value: 'register',
+                  child: Text('Daftar'),
+                ),
+              ],
+            )
+          else ...[
+            TextButton(
+              onPressed: _openLogin,
+              child: const Text('Masuk'),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12, left: 4),
+              child: FilledButton(
+                onPressed: () => _openLogin(register: true),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: const Text('Daftar'),
+              ),
+            ),
+          ],
         ],
       ),
       body: SafeArea(
