@@ -178,11 +178,14 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.sizeOf(context).width < 380 ? 16 : 20,
+              vertical: 12,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Container(
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 380 ? 20 : 28),
                 decoration: BoxDecoration(
                   color: theme.cardColor,
                   borderRadius: BorderRadius.circular(8),
@@ -493,6 +496,7 @@ class _LoginPageState extends State<LoginPage> {
                               'atau akses cepat',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
+                                fontSize: 13,
                               ),
                             ),
                           ),
