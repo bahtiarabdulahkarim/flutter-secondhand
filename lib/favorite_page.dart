@@ -35,7 +35,7 @@ class _FavoritePageState extends State<FavoritePage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _load();
+        if (mounted) _load(showLoading: false);
       });
     }
   }
@@ -50,11 +50,11 @@ class _FavoritePageState extends State<FavoritePage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     final requestId = ++_loadRequestId;
 
     setState(() {
-      _loading = true;
+      if (showLoading || _items.isEmpty) _loading = true;
       _error = null;
     });
 
