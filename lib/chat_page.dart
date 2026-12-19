@@ -506,7 +506,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         ? 'Tentang ${widget.vehicleName}'
                         : 'Balasan biasanya dalam beberapa jam',
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.body(11, color: AppColors.textMuted),
+                    style: AppText.body(12, color: AppColors.textMuted),
                   ),
                 ],
               ),
