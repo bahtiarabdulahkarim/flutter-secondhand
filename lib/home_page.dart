@@ -506,8 +506,12 @@ class _HomePageState extends State<HomePage> {
               final columns = width >= 1100 ? 3 : (width >= 700 ? 2 : 1);
               final colWidth =
                   (width - margin * 2 - gap * (columns - 1)) / columns;
-              // Ruang tambahan menjaga kartu tetap muat setelah tipografi diperbesar.
-              final cardHeight = colWidth * 10 / 16 + 194;
+              // Pertahankan ruang kartu saat ukuran teks sistem diperbesar.
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final textScaleAllowance =
+                  ((textScale - 1) * 180).clamp(0.0, 120.0);
+              final cardHeight =
+                  colWidth * 10 / 16 + 194 + textScaleAllowance;
 
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
