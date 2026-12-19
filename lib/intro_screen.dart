@@ -127,11 +127,11 @@ class _IntroScreenState extends State<IntroScreen>
 
                 Opacity(
                   opacity: taglineOpacity,
-                  child: const Text(
+                  child: Text(
                     'DRIVE BETTER, BUY SMARTER.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFFD6B76A),
+                      color: const Color(0xFFD6B76A),
                       fontSize: screenWidth < 360 ? 12 : 14,
                       letterSpacing: screenWidth < 360 ? 2.5 : 4,
                       fontWeight: FontWeight.w500,
