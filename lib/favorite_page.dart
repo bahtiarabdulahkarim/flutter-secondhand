@@ -134,7 +134,11 @@ class _FavoritePageState extends State<FavoritePage> {
                   final gap = width < 700 ? 12.0 : 20.0;
                   final columns = width >= 1100 ? 3 : (width >= 700 ? 2 : 1);
                   final colWidth = (width - margin * 2 - gap * (columns - 1)) / columns;
-                  final cardHeight = colWidth * 10 / 16 + 178;
+                  final textScale = MediaQuery.textScalerOf(context).scale(1);
+                  final textScaleAllowance = ((textScale - 1) * 180)
+                      .clamp(0.0, 120.0);
+                  final cardHeight =
+                      colWidth * 10 / 16 + 178 + textScaleAllowance;
 
                   return GridView.builder(
                     padding: EdgeInsets.fromLTRB(margin, 8, margin, 32),
