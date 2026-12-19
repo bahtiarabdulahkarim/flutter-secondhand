@@ -13,12 +13,10 @@ class FavoriteStore {
       _removeWishlist = _removeFromApi;
 
   FavoriteStore.forTesting({
-    required Future<Set<String>> Function() loadWishlistIds,
-    required Future<void> Function(String id) addWishlist,
-    required Future<void> Function(String id) removeWishlist,
-  }) : _loadWishlistIds = loadWishlistIds,
-       _addWishlist = addWishlist,
-       _removeWishlist = removeWishlist;
+    required this._loadWishlistIds,
+    required this._addWishlist,
+    required this._removeWishlist,
+  });
 
   static final FavoriteStore instance = FavoriteStore._();
 
