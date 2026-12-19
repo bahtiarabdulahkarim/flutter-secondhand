@@ -109,7 +109,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 2),
                       Text(
                         dark ? 'Gelap' : 'Terang',
-                        style: AppText.body(12, color: AppColors.textMuted),
+                        style: AppText.body(13, color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -145,7 +145,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Text(title, style: AppText.body(14, weight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: AppText.body(12, color: AppColors.textMuted)),
+                  Text(subtitle, style: AppText.body(13, color: AppColors.textMuted)),
                 ],
               ),
             ),
