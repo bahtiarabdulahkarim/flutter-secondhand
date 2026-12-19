@@ -191,90 +191,145 @@ class _TestDrivePageState extends State<TestDrivePage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                ? EmptyState(
-                    icon: Icons.cloud_off_rounded,
-                    title: 'Gagal memuat data',
-                    message: _error,
-                    action: FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
-                  )
-                : _items.isEmpty
-                ? const EmptyState(
-                    icon: Icons.event_busy_outlined,
-                    title: 'Belum ada test drive',
-                    message: 'Ajukan test drive dari halaman detail kendaraan.',
-                  )
-                : RefreshIndicator(
-                    color: AppColors.gold,
-                    backgroundColor: AppColors.surfaceElevated,
-                    onRefresh: _load,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: _items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final item = _items[index];
-                        final vehicle = item['vehicles'] is Map
-                            ? Map<String, dynamic>.from(item['vehicles'] as Map)
-                            : <String, dynamic>{};
-                        final customer = item['users_test_drives_user_idTousers'] is Map
-                            ? Map<String, dynamic>.from(
-                                item['users_test_drives_user_idTousers'] as Map,
-                              )
-                            : <String, dynamic>{};
-                        final status = item['status']?.toString() ?? '';
+                    ? EmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Gagal memuat data',
+                        message: _error,
+                        action: FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
+                      )
+                    : _items.isEmpty
+                        ? const EmptyState(
+                            icon: Icons.event_busy_outlined,
+                            title: 'Belum ada test drive',
+                            message: 'Ajukan test drive dari halaman detail kendaraan.',
+                          )
+                        : RefreshIndicator(
+                            color: AppColors.gold,
+                            backgroundColor: AppColors.surfaceElevated,
+                            onRefresh: _load,
+                            child: ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              itemCount: _items.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final item = _items[index];
+                                final vehicle = item['vehicles'] is Map
+                                    ? Map<String, dynamic>.from(item['vehicles'] as Map)
+                                    : <String, dynamic>{};
+                                final customer = item['users_test_drives_user_idTousers'] is Map
+                                    ? Map<String, dynamic>.from(
+                                        item['users_test_drives_user_idTousers'] as Map,
+                                      )
+                                    : <String, dynamic>{};
+                                final status = item['status']?.toString() ?? '';
+                                final customerName = customer['full_name']?.toString() ?? '-';
+                                final customerContact =
+                                    customer['phone']?.toString() ??
+                                    customer['email']?.toString() ??
+                                    '';
 
-                        return HairlineCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      vehicle['title']?.toString() ?? 'Kendaraan',
-                                      style: AppText.display(17, weight: FontWeight.w600),
-                                    ),
+                                return HairlineCard(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final compact = constraints.maxWidth < 420;
+                                      final heading = Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            vehicle['title']?.toString() ?? 'Kendaraan',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppText.display(17, weight: FontWeight.w600),
+                                          ),
+                                          if (compact) ...[
+                                            const SizedBox(height: 8),
+                                            MicroBadge(
+                                              _statusLabel[status] ?? status,
+                                              color: _statusColor(status),
+                                            ),
+                                          ],
+                                        ],
+                                      );
+
+                                      return Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          if (compact)
+                                            heading
+                                          else
+                                            Row(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(child: heading),
+                                                const SizedBox(width: 8),
+                                                MicroBadge(
+                                                  _statusLabel[status] ?? status,
+                                                  color: _statusColor(status),
+                                                ),
+                                              ],
+                                            ),
+                                          const SizedBox(height: 12),
+                                          Wrap(
+                                            crossAxisAlignment: WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 6,
+                                            children: [
+                                              Icon(
+                                                Icons.calendar_today_outlined,
+                                                size: 16,
+                                                color: AppColors.gold,
+                                              ),
+                                              Text(
+                                                '${_dateText(item['scheduled_date'])}  |  '
+                                                '${_timeText(item['start_time'])} - '
+                                                '${_timeText(item['end_time'])}',
+                                                style: AppText.body(13),
+                                              ),
+                                            ],
+                                          ),
+                                          if (_isStaff && customer.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              customerName,
+                                              softWrap: true,
+                                              style: AppText.body(
+                                                13,
+                                                color: AppColors.textPrimary,
+                                                weight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            if (customerContact.isNotEmpty)
+                                              Text(
+                                                customerContact,
+                                                softWrap: true,
+                                                style: AppText.body(
+                                                  13,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                          ],
+                                          if ((item['customer_notes']?.toString() ?? '')
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Catatan: ${item['customer_notes']}',
+                                              softWrap: true,
+                                              style: AppText.body(
+                                                13,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 12),
+                                          _actions(item),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                  MicroBadge(
-                                    _statusLabel[status] ?? status,
-                                    color: _statusColor(status),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.gold),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${_dateText(item['scheduled_date'])}  |  '
-                                    '${_timeText(item['start_time'])} - ${_timeText(item['end_time'])}',
-                                    style: AppText.body(13),
-                                  ),
-                                ],
-                              ),
-                              if (_isStaff && customer.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  '${customer['full_name'] ?? '-'}  |  ${customer['phone'] ?? customer['email'] ?? ''}',
-                                  style: AppText.body(12, color: AppColors.textMuted),
-                                ),
-                              ],
-                              if ((item['customer_notes']?.toString() ?? '').isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Catatan: ${item['customer_notes']}',
-                                  style: AppText.body(12, color: AppColors.textSecondary),
-                                ),
-                              ],
-                              const SizedBox(height: 12),
-                              _actions(item),
-                            ],
+                                );
+                              },
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
           ),
         ],
       ),
