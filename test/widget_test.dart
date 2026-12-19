@@ -1,9 +1,132 @@
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_mobil_motor_bekas/model/kendaraan_model.dart';
 
 void main() {
-  test('Pengujian dasar aplikasi SECONDHAND MOTORS', () {
-    // Memastikan pengujian berjalan dengan benar.
-    expect(2 + 2, 4);
+  group('Kendaraan.fromJson', () {
+    test('membaca data kendaraan dan memilih gambar utama', () {
+      final vehicle = Kendaraan.fromJson({
+        'id': 10,
+        'vehicle_code': 'SH-001',
+        'title': 'Toyota Avanza G',
+        'price': 125000000,
+        'year': 2022,
+        'transmission': 'Automatic',
+        'mileage': 25000,
+        'fuel_type': 'Bensin',
+        'vehicle_condition': 'good',
+        'status': 'available',
+        'description': 'Kondisi terawat',
+        'is_featured': true,
+        'vehicle_models': {
+          'id': 7,
+          'model_name': 'Avanza G',
+          'categories': {'id': 1, 'name': 'Mobil'},
+          'brands': {'name': 'Toyota'},
+        },
+        'vehicle_images': [
+          {
+            'id': 1,
+            'image_url': 'https://example.com/first.jpg',
+            'is_primary': false,
+          },
+          {
+            'id': 2,
+            'image_url': 'https://example.com/primary.jpg',
+            'is_primary': true,
+          },
+        ],
+      });
+
+      expect(vehicle.id, '10');
+      expect(vehicle.kode, 'SH-001');
+      expect(vehicle.nama, 'Toyota Avanza G');
+      expect(vehicle.merek, 'Toyota');
+      expect(vehicle.namaModel, 'Avanza G');
+      expect(vehicle.kategori, 'Mobil');
+      expect(vehicle.harga, 125000000);
+      expect(vehicle.tahunAngka, 2022);
+      expect(vehicle.kilometerAngka, 25000);
+      expect(vehicle.gambar, 'https://example.com/primary.jpg');
+      expect(vehicle.daftarGambar, hasLength(2));
+      expect(vehicle.unggulan, isTrue);
+      expect(vehicle.tersedia, isTrue);
+    });
+
+    test('mengabaikan payload gambar yang bukan daftar atau item bukan objek', () {
+      final notAList = Kendaraan.fromJson({
+        'title': 'Unit tanpa gambar',
+        'price': 100000000,
+        'year': 2020,
+        'transmission': 'Manual',
+        'mileage': 0,
+        'fuel_type': 'Bensin',
+        'vehicle_images': 'format-tidak-valid',
+      });
+
+      final mixedItems = Kendaraan.fromJson({
+        'title': 'Unit dengan gambar valid',
+        'price': 100000000,
+        'year': 2020,
+        'transmission': 'Manual',
+        'mileage': 0,
+        'fuel_type': 'Bensin',
+        'vehicle_images': [
+          null,
+          'bukan-objek',
+          {'id': 3, 'image_url': 'https://example.com/valid.jpg'},
+        ],
+      });
+
+      expect(notAList.daftarGambar, isEmpty);
+      expect(notAList.gambar, isEmpty);
+      expect(mixedItems.daftarGambar, hasLength(1));
+      expect(mixedItems.gambar, 'https://example.com/valid.jpg');
+    });
+
+    test('menggunakan nilai bawaan saat relasi opsional tidak tersedia', () {
+      final vehicle = Kendaraan.fromJson({
+        'title': 'Unit sederhana',
+        'price': 0,
+        'year': null,
+        'transmission': null,
+        'mileage': null,
+        'fuel_type': null,
+      });
+
+      expect(vehicle.nama, 'Unit sederhana');
+      expect(vehicle.merek, '-');
+      expect(vehicle.kategori, '-');
+      expect(vehicle.tahun, '-');
+      expect(vehicle.kilometerAngka, 0);
+      expect(vehicle.daftarGambar, isEmpty);
+      expect(vehicle.gambar, isEmpty);
+    });
+
+    test('membaca harga Decimal dari format objek backend', () {
+      final vehicle = Kendaraan.fromJson({
+        'title': 'Unit Decimal',
+        'price': {'s': 1, 'e': 6, 'd': [12, 3456789]},
+        'year': 2021,
+        'transmission': 'Manual',
+        'mileage': 1000,
+        'fuel_type': 'Bensin',
+      });
+
+      expect(vehicle.harga, 1234568);
+    });
+  });
+
+  group('format dan label kendaraan', () {
+    test('memformat angka dengan pemisah ribuan Indonesia', () {
+      expect(formatAngka(0), '0');
+      expect(formatAngka(1250000), '1.250.000');
+    });
+
+    test('mengubah kode kondisi dan status menjadi label', () {
+      expect(kondisiLabelOf('excellent'), 'Sangat Baik');
+      expect(kondisiLabelOf('needs_repair'), 'Perlu Perbaikan');
+      expect(statusLabelOf('available'), 'Tersedia');
+      expect(statusLabelOf('sold'), 'Terjual');
+    });
   });
 }
