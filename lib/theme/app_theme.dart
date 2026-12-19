@@ -131,7 +131,7 @@ class AppText {
   AppText._();
 
   static TextStyle display(double size, {FontWeight? weight, Color? color}) {
-    return GoogleFonts.manrope(
+    return GoogleFonts.syne(
       fontSize: size,
       fontWeight: weight ?? FontWeight.w700,
       letterSpacing: -0.01 * size,
@@ -146,7 +146,7 @@ class AppText {
     Color? color,
     double? height,
   }) {
-    return GoogleFonts.manrope(
+    return GoogleFonts.plusJakartaSans(
       fontSize: size,
       fontWeight: weight ?? FontWeight.w400,
       letterSpacing: 0.01 * size,
@@ -158,7 +158,7 @@ class AppText {
   // Label dibuat sedikit lebih besar dan spasinya lebih terkendali
   // agar tetap terbaca pada badge, metadata, dan label bagian.
   static TextStyle label({Color? color}) {
-    return GoogleFonts.manrope(
+    return GoogleFonts.plusJakartaSans(
       fontSize: 12,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.03 * 12,
@@ -169,7 +169,7 @@ class AppText {
 
   // label-numeric-lg: angka harga
   static TextStyle price({double size = 22, Color? color}) {
-    return GoogleFonts.manrope(
+    return GoogleFonts.plusJakartaSans(
       fontSize: size,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.01 * size,
@@ -189,7 +189,7 @@ class AtelierTheme {
   static ThemeData _build(AppPalette p, Brightness brightness) {
     final base = ThemeData(brightness: brightness, useMaterial3: true);
 
-    TextStyle display(double size, FontWeight weight) => GoogleFonts.manrope(
+    TextStyle display(double size, FontWeight weight) => GoogleFonts.syne(
       fontSize: size,
       fontWeight: weight,
       letterSpacing: -0.01 * size,
@@ -198,14 +198,14 @@ class AtelierTheme {
     );
 
     TextStyle body(double size, {FontWeight? weight, Color? color}) =>
-        GoogleFonts.manrope(
+        GoogleFonts.plusJakartaSans(
           fontSize: size,
           fontWeight: weight ?? FontWeight.w400,
           letterSpacing: 0.01 * size,
           color: color ?? p.textPrimary,
         );
 
-    final plusJakarta = GoogleFonts.manropeTextTheme(
+    final plusJakarta = GoogleFonts.plusJakartaSansTextTheme(
       base.textTheme,
     ).apply(bodyColor: p.textPrimary, displayColor: p.textPrimary);
 
