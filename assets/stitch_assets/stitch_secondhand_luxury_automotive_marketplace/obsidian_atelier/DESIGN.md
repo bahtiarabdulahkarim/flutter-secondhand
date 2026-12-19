@@ -50,85 +50,85 @@ colors:
   surface-variant: '#30353e'
 typography:
   display-lg:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 56px
     fontWeight: '700'
     lineHeight: 64px
     letterSpacing: -0.02em
   display-lg-mobile:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 36px
     fontWeight: '700'
     lineHeight: 44px
     letterSpacing: -0.01em
   display-md:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 40px
     fontWeight: '700'
     lineHeight: 48px
     letterSpacing: -0.01em
   display-md-mobile:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 28px
     fontWeight: '700'
     lineHeight: 36px
     letterSpacing: -0.01em
   headline-lg:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 32px
     fontWeight: '600'
     lineHeight: 40px
     letterSpacing: -0.01em
   headline-md:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 24px
     fontWeight: '600'
     lineHeight: 32px
     letterSpacing: 0em
   headline-sm:
-    fontFamily: Syne
+    fontFamily: Manrope
     fontSize: 20px
     fontWeight: '600'
     lineHeight: 28px
     letterSpacing: 0em
   title-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 18px
     fontWeight: '600'
     lineHeight: 26px
     letterSpacing: 0em
   title-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 16px
     fontWeight: '600'
     lineHeight: 24px
     letterSpacing: 0.01em
   body-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 16px
     fontWeight: '400'
     lineHeight: 26px
     letterSpacing: 0.01em
   body-md:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 14px
     fontWeight: '400'
     lineHeight: 22px
     letterSpacing: 0.01em
   body-sm:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 12px
     fontWeight: '400'
     lineHeight: 18px
     letterSpacing: 0.01em
   label-numeric-lg:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 22px
     fontWeight: '700'
     lineHeight: 28px
     letterSpacing: -0.01em
   label-uppercase:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Manrope
     fontSize: 11px
     fontWeight: '700'
     lineHeight: 16px
@@ -169,10 +169,10 @@ The palette establishes an ultra-refined nocturnal canvas illuminated by brushed
 
 ## Typography
 
-The typographic hierarchy delivers sharp tension between modern sculptured display geometry and rigorous technical legibility.
+The typographic hierarchy uses one consistent, highly legible type family with weight and size variations to distinguish headings, prices, labels, and technical details.
 
-- **Headlines & Editorial Titles**: Rendered in **Syne**. Its wide, architectural letterforms evoke industrial luxury and power, providing distinct automotive authority to vehicle marques, series headlines, and curated collections.
-- **Data & Transactional Text**: Rendered in **Plus Jakarta Sans**, offering crystal clarity across Indonesian Rupiah currency figures (e.g., `Rp 1.850.000.000`), technical automotive telemetry (displacement, odometer, transmission), and inspection reports.
+- **Headlines & Editorial Titles**: Rendered in **Manrope** with bold and semi-bold weights to create a confident, premium hierarchy.
+- **Data & Transactional Text**: Also rendered in **Manrope**, using regular and medium weights for clear Indonesian Rupiah currency figures (e.g., `Rp 1.850.000.000`), technical automotive telemetry (displacement, odometer, transmission), and inspection reports.
 - **Labels & Spec Badges**: Formatted using `label-uppercase` with wide letter-spacing (`0.12em`) to mirror luxury automotive instrumentation panels. Currency amounts use tabular lining figures for immediate scanning in inventory grids.
 
 ## Layout & Spacing
@@ -207,14 +207,14 @@ The design system demands an architectural, machined aesthetic. It rejects bubbl
 ## Components
 
 ### Buttons
-- **Primary Luxury Action (Reserve / Book Inspection)**: Solid Champagne Gold background (`#C6A45B`), text in Deep Charcoal (`#080B10`) using `Plus Jakarta Sans` semi-bold. Height 48px, radius 4px. On hover: background shifts to `#D8BC79` with a subtle gold glow (`box-shadow: 0 0 20px rgba(198, 164, 91, 0.3)`).
+- **Primary Luxury Action (Reserve / Book Inspection)**: Solid Champagne Gold background (`#C6A45B`), text in Deep Charcoal (`#080B10`) using `Manrope` semi-bold. Height 48px, radius 4px. On hover: background shifts to `#D8BC79` with a subtle gold glow (`box-shadow: 0 0 20px rgba(198, 164, 91, 0.3)`).
 - **Secondary Action (View Spec Sheet / Calculate Loan)**: Ghost button with `#0E131B` surface, 1px hairline stroke in `rgba(198, 164, 91, 0.3)`, text in `#F4F0E8`. On hover: border brightens to `#C6A45B`.
 - **Tertiary Utility**: Flat transparent background with `#E8E2D5` text and an underline accent on hover.
 
 ### Vehicle Inventory Cards
 - **Structure**: Surface `#0E131B`, 1px stroke of `rgba(244, 240, 232, 0.08)`, 4px corner radius.
 - **Imagery**: Top container houses a 16:10 high-resolution carousel, with an integrated bottom-left badge indicating certified inspection status.
-- **Metadata Layout**: Make & Model in `Syne` (`headline-sm`), followed by a 3-column micro-grid detailing Year, Mileage (KM), and Transmission in `Plus Jakarta Sans` (`body-sm`).
+- **Metadata Layout**: Make & Model in `Manrope` (`headline-sm`), followed by a 3-column micro-grid detailing Year, Mileage (KM), and Transmission in `Manrope` (`body-sm`).
 - **Price Block**: Indonesian Rupiah formatting in `label-numeric-lg` with warm gold coloration (`#C6A45B`), accompanied by estimated monthly installment figures in muted bone.
 
 ### Verification & Inspection Badges
