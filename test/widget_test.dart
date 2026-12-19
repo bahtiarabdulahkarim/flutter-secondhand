@@ -105,7 +105,7 @@ void main() {
     test('membaca harga Decimal dari format objek backend', () {
       final vehicle = Kendaraan.fromJson({
         'title': 'Unit Decimal',
-        'price': {'s': 1, 'e': 6, 'd': [12, 3456789]},
+        'price': {'s': 1, 'e': 6, 'd': [1, 2345678]},
         'year': 2021,
         'transmission': 'Manual',
         'mileage': 1000,
