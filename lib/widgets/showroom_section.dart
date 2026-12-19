@@ -69,7 +69,7 @@ class _ShowroomSectionState extends State<ShowroomSection> {
             const SizedBox(height: 6),
             Text(
               text,
-              style: AppText.body(13, color: AppColors.textMuted, height: 1.6),
+              style: AppText.body(14, color: AppColors.textMuted, height: 1.6),
             ),
           ],
         ),
