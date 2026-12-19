@@ -492,7 +492,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   color: AppColors.canvas.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(2),
                 ),
-                child: Text('Jadikan utama', style: AppText.body(10, color: AppColors.goldLight)),
+                child: Text('Jadikan utama', style: AppText.body(12, color: AppColors.goldLight)),
               ),
             ),
           ),
@@ -659,7 +659,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   '${_newImages.length} foto baru akan diunggah saat disimpan.',
-                                  style: AppText.body(12, color: AppColors.textMuted),
+                                  style: AppText.body(13, color: AppColors.textMuted),
                                 ),
                               ),
                             _section('Identitas unit'),
