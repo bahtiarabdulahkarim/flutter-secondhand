@@ -500,6 +500,32 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     );
   }
 
+
+  Widget _responsivePair(Widget first, Widget second) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 520) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              const SizedBox(height: 12),
+              second,
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final models = _filteredModels;
@@ -723,10 +749,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                   _optionalInt(v, 'Harga', min: 1, max: 9999999999999),
                             ),
                             _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
+                            _responsivePair(
+TextFormField(
                                     controller: _tahun,
                                     keyboardType: TextInputType.number,
                                     decoration: const InputDecoration(labelText: 'Tahun'),
@@ -738,24 +762,17 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                           min: 1901,
                                           max: DateTime.now().year,
                                         ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
+                                  ),,
+TextFormField(
                                     controller: _kilometer,
                                     keyboardType: TextInputType.number,
                                     decoration: const InputDecoration(labelText: 'Kilometer'),
                                     validator: (v) => _optionalInt(v, 'Kilometer', min: 0, max: 4294967295),
-                                  ),
-                                ),
-                              ],
-                            ),
+                                  ),,
+),
                             _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _dropdown<String>(
+                            _responsivePair(
+_dropdown<String>(
                                     label: 'Transmisi',
                                     value: _transmisi.contains(_selectedTransmisi) ? _selectedTransmisi : null,
                                     items: [
@@ -763,11 +780,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                         DropdownMenuItem(value: t, child: Text(t)),
                                     ],
                                     onChanged: (v) => setState(() => _selectedTransmisi = v),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _dropdown<String>(
+                                  ),,
+_dropdown<String>(
                                     label: 'Bahan bakar',
                                     value: _bahanBakar.contains(_selectedBahanBakar) ? _selectedBahanBakar : null,
                                     items: [
@@ -775,22 +789,15 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                         DropdownMenuItem(value: b, child: Text(b)),
                                     ],
                                     onChanged: (v) => setState(() => _selectedBahanBakar = v),
-                                  ),
-                                ),
-                              ],
-                            ),
+                                  ),,
+),
                             _gap(),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
+                            _responsivePair(
+TextFormField(
                                     controller: _warna,
                                     decoration: const InputDecoration(labelText: 'Warna'),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
+                                  ),,
+TextFormField(
                                     controller: _mesinCc,
                                     keyboardType: TextInputType.number,
                                     decoration: const InputDecoration(
@@ -798,10 +805,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                       suffixText: 'cc',
                                     ),
                                     validator: (v) => _optionalInt(v, 'Kapasitas mesin', min: 0, max: 4294967295),
-                                  ),
-                                ),
-                              ],
-                            ),
+                                  ),,
+),
                             _gap(),
                             _dropdown<String>(
                               label: 'Kondisi',
