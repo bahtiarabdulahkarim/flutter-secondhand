@@ -395,7 +395,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 child: Text(
                   _time(m['sent_at']),
                   style: AppText.body(
-                    10,
+                    12,
                     color: isMine
                         ? AppColors.canvas.withValues(alpha: 0.65)
                         : AppColors.textMuted,
