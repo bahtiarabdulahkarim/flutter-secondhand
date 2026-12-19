@@ -750,63 +750,69 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                             ),
                             _gap(),
                             _responsivePair(
-TextFormField(
-                                    controller: _tahun,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Tahun'),
-                                    validator: (v) =>
-                                        _required(v, 'Tahun') ??
-                                        _optionalInt(
-                                          v,
-                                          'Tahun',
-                                          min: 1901,
-                                          max: DateTime.now().year,
-                                        ),
-                                  ),,
-TextFormField(
-                                    controller: _kilometer,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(labelText: 'Kilometer'),
-                                    validator: (v) => _optionalInt(v, 'Kilometer', min: 0, max: 4294967295),
-                                  ),,
-),
-                            _gap(),
-                            _responsivePair(
-_dropdown<String>(
-                                    label: 'Transmisi',
-                                    value: _transmisi.contains(_selectedTransmisi) ? _selectedTransmisi : null,
-                                    items: [
-                                      for (final t in _transmisi)
-                                        DropdownMenuItem(value: t, child: Text(t)),
-                                    ],
-                                    onChanged: (v) => setState(() => _selectedTransmisi = v),
-                                  ),,
-_dropdown<String>(
-                                    label: 'Bahan bakar',
-                                    value: _bahanBakar.contains(_selectedBahanBakar) ? _selectedBahanBakar : null,
-                                    items: [
-                                      for (final b in _bahanBakar)
-                                        DropdownMenuItem(value: b, child: Text(b)),
-                                    ],
-                                    onChanged: (v) => setState(() => _selectedBahanBakar = v),
-                                  ),,
-),
-                            _gap(),
-                            _responsivePair(
-TextFormField(
-                                    controller: _warna,
-                                    decoration: const InputDecoration(labelText: 'Warna'),
-                                  ),,
-TextFormField(
-                                    controller: _mesinCc,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Kapasitas mesin',
-                                      suffixText: 'cc',
+                              TextFormField(
+                                controller: _tahun,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(labelText: 'Tahun'),
+                                validator: (v) =>
+                                    _required(v, 'Tahun') ??
+                                    _optionalInt(
+                                      v,
+                                      'Tahun',
+                                      min: 1901,
+                                      max: DateTime.now().year,
                                     ),
-                                    validator: (v) => _optionalInt(v, 'Kapasitas mesin', min: 0, max: 4294967295),
-                                  ),,
-),
+                              ),
+                              TextFormField(
+                                controller: _kilometer,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(labelText: 'Kilometer'),
+                                validator: (v) =>
+                                    _optionalInt(v, 'Kilometer', min: 0, max: 4294967295),
+                              ),
+                            ),
+                            _gap(),
+                            _responsivePair(
+                              _dropdown<String>(
+                                label: 'Transmisi',
+                                value: _transmisi.contains(_selectedTransmisi)
+                                    ? _selectedTransmisi
+                                    : null,
+                                items: [
+                                  for (final t in _transmisi)
+                                    DropdownMenuItem(value: t, child: Text(t)),
+                                ],
+                                onChanged: (v) => setState(() => _selectedTransmisi = v),
+                              ),
+                              _dropdown<String>(
+                                label: 'Bahan bakar',
+                                value: _bahanBakar.contains(_selectedBahanBakar)
+                                    ? _selectedBahanBakar
+                                    : null,
+                                items: [
+                                  for (final b in _bahanBakar)
+                                    DropdownMenuItem(value: b, child: Text(b)),
+                                ],
+                                onChanged: (v) => setState(() => _selectedBahanBakar = v),
+                              ),
+                            ),
+                            _gap(),
+                            _responsivePair(
+                              TextFormField(
+                                controller: _warna,
+                                decoration: const InputDecoration(labelText: 'Warna'),
+                              ),
+                              TextFormField(
+                                controller: _mesinCc,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Kapasitas mesin',
+                                  suffixText: 'cc',
+                                ),
+                                validator: (v) =>
+                                    _optionalInt(v, 'Kapasitas mesin', min: 0, max: 4294967295),
+                              ),
+                            ),
                             _gap(),
                             _dropdown<String>(
                               label: 'Kondisi',
