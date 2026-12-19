@@ -163,7 +163,10 @@ class AboutUsPage extends StatelessWidget {
                   style: AppText.display(15, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
-                Text('NIM ${member['nim'] ?? '-'}', style: AppText.label()),
+                Text(
+                  'NIM ${member['nim'] ?? '-'}',
+                  style: AppText.body(13, color: AppColors.textMuted),
+                ),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
