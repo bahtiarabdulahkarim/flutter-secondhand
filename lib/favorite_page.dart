@@ -9,7 +9,9 @@ import 'widgets/common.dart';
 
 // Daftar kendaraan yang disimpan pengguna (wishlist)
 class FavoritePage extends StatefulWidget {
-  const FavoritePage({super.key});
+  const FavoritePage({super.key, this.refreshToken = 0});
+
+  final int refreshToken;
 
   @override
   State<FavoritePage> createState() => _FavoritePageState();
@@ -19,12 +21,23 @@ class _FavoritePageState extends State<FavoritePage> {
   List<Kendaraan> _items = [];
   bool _loading = true;
   String? _error;
+  int _loadRequestId = 0;
 
   @override
   void initState() {
     super.initState();
     FavoriteStore.instance.ids.addListener(_onChanged);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant FavoritePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
   }
 
   @override
@@ -38,6 +51,8 @@ class _FavoritePageState extends State<FavoritePage> {
   }
 
   Future<void> _load() async {
+    final requestId = ++_loadRequestId;
+
     setState(() {
       _loading = true;
       _error = null;
@@ -57,14 +72,14 @@ class _FavoritePageState extends State<FavoritePage> {
         }
       }
 
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _items = items;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
 
       setState(() {
         _loading = false;
