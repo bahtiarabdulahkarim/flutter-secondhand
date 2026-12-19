@@ -589,7 +589,7 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                                         children: [
                                           Icon(Icons.add_photo_alternate_outlined, color: AppColors.gold),
                                           SizedBox(height: 6),
-                                          Text('Tambah foto', style: TextStyle(fontSize: 12)),
+                                          Text('Tambah foto', style: AppText.body(13, weight: FontWeight.w600)),
                                         ],
                                       ),
                                     ),
