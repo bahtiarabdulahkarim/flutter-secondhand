@@ -73,7 +73,7 @@ class _LandingPageState extends State<LandingPage> {
             Text('SECONDHAND', style: AppText.display(16)),
             Text(
               'DRIVE BETTER, BUY SMARTER.',
-              style: AppText.label(color: AppColors.gold).copyWith(fontSize: 8, letterSpacing: 1),
+              style: AppText.label(color: AppColors.gold).copyWith(fontSize: 10, letterSpacing: 0.8),
             ),
           ],
         ),
