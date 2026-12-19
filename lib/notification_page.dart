@@ -191,7 +191,7 @@ class _NotificationPageState extends State<NotificationPage> {
                               const SizedBox(height: 6),
                               Text(
                                 _date(item['created_at']),
-                                style: AppText.body(11, color: AppColors.textMuted),
+                                style: AppText.body(12, color: AppColors.textMuted),
                               ),
                             ],
                           ),
