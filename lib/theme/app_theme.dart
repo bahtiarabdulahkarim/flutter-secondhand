@@ -85,8 +85,8 @@ class AppPalette {
     canvas: Color(0xFFF7F4ED),
     surface: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFEFEAE0),
-    gold: Color(0xFF9A7A2B),
-    goldLight: Color(0xFFB8943E),
+    gold: Color(0xFF806016),
+    goldLight: Color(0xFF765A16),
     goldDark: Color(0xFF7A5F1F),
     textPrimary: Color(0xFF17140D),
     textSecondary: Color(0xFF3B362C),
@@ -95,9 +95,9 @@ class AppPalette {
     success: Color(0xFF2F7D4D),
     hairline: Color(0x1A17140D),
     hairlineStrong: Color(0x2917140D),
-    hairlineGold: Color(0x599A7A2B),
-    hairlineGoldStrong: Color(0x809A7A2B),
-    goldTint: Color(0x1F9A7A2B),
+    hairlineGold: Color(0x59806016),
+    hairlineGoldStrong: Color(0x80806016),
+    goldTint: Color(0x1F806016),
   );
 }
 
@@ -374,7 +374,7 @@ class AtelierTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => body(
-            11,
+            12,
             weight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,
