@@ -101,7 +101,7 @@ class _MainShellState extends State<MainShell> {
   Widget _page(int index) {
     switch (index) {
       case _home:
-        return HomePage(isActive: index == _home);
+        return HomePage(isActive: _index == _home);
       case _favorit:
         return FavoritePage(refreshToken: _favoriteRefreshToken);
       case _chat:
