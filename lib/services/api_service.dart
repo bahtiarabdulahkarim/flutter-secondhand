@@ -174,7 +174,7 @@ class ApiService {
   Future<Response<dynamic>> getModels({String? brandId}) {
     return dio.get(
       '/api/v1/models',
-      queryParameters: {'limit': 100, if (brandId != null) 'brandId': brandId},
+      queryParameters: {'limit': 100, 'brandId': ?brandId},
     );
   }
 
@@ -279,7 +279,7 @@ class ApiService {
   Future<Response<dynamic>> openConversation({String? customerId}) {
     return dio.post(
       '/api/v1/chat/conversations',
-      data: {if (customerId != null) 'customer_id': customerId},
+      data: {'customer_id': ?customerId},
     );
   }
 
@@ -303,8 +303,8 @@ class ApiService {
       '/api/v1/chat/conversations/$conversationId/messages',
       queryParameters: {
         'limit': limit,
-        if (afterId != null) 'after_id': afterId,
-        if (beforeId != null) 'before_id': beforeId,
+        'after_id': ?afterId,
+        'before_id': ?beforeId,
       },
     );
   }
