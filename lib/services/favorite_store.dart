@@ -15,6 +15,8 @@ class FavoriteStore {
 
   bool _isLoading = false;
   String? _loadError;
+  int _revision = 0;
+  int _pendingMutations = 0;
 
   bool get isLoading => _isLoading;
   String? get loadError => _loadError;
@@ -24,6 +26,7 @@ class FavoriteStore {
 
     _isLoading = true;
     _loadError = null;
+    final loadRevision = _revision;
 
     try {
       final response = await ApiService.instance.getWishlistIds();
@@ -34,7 +37,10 @@ class FavoriteStore {
         throw const FormatException('Format data wishlist tidak valid.');
       }
 
-      ids.value = rawData.map((e) => e.toString()).toSet();
+      // Jangan biarkan respons lama menimpa perubahan favorit yang lebih baru.
+      if (loadRevision == _revision && _pendingMutations == 0) {
+        ids.value = rawData.map((e) => e.toString()).toSet();
+      }
     } catch (error) {
       // Pertahankan data terakhir agar kegagalan jaringan tidak mengosongkan UI.
       _loadError = ApiService.errorMessage(error);
@@ -46,6 +52,8 @@ class FavoriteStore {
   // Mengembalikan pesan error, atau null jika berhasil.
   Future<String?> toggle(String id) async {
     final wasFavorite = ids.value.contains(id);
+    _revision++;
+    _pendingMutations++;
 
     // Perbarui tampilan lebih dulu (optimistic)
     final updated = Set<String>.from(ids.value);
@@ -79,8 +87,14 @@ class FavoriteStore {
       ids.value = reverted;
 
       return ApiService.errorMessage(error);
+    } finally {
+      _pendingMutations--;
+      _revision++;
     }
   }
 
-  void clear() => ids.value = <String>{};
+  void clear() {
+    _revision++;
+    ids.value = <String>{};
+  }
 }
