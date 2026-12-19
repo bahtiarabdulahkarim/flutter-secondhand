@@ -161,7 +161,7 @@ class AppText {
     return GoogleFonts.manrope(
       fontSize: 12,
       fontWeight: FontWeight.w700,
-      letterSpacing: 0.06 * 12,
+      letterSpacing: 0.03 * 12,
       height: 1.45,
       color: color ?? AppColors.textMuted,
     );
