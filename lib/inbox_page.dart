@@ -204,7 +204,7 @@ class _InboxPageState extends State<InboxPage> {
                           children: [
                             Text(
                               _timeText(item['last_message_at']),
-                              style: AppText.body(11, color: AppColors.textMuted),
+                              style: AppText.body(12, color: AppColors.textMuted),
                             ),
                             const SizedBox(height: 6),
                             if (unread > 0)
