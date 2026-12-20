@@ -142,26 +142,6 @@ flutter run -d chrome
 
 Untuk menjalankan versi Android secara lokal, komputer perlu memiliki Android SDK yang sudah dikonfigurasi.
 
-## Membuat APK Rilis melalui GitHub Actions
-
-Repositori ini menyediakan workflow **Build SecondHand APK** untuk membuat APK rilis tanpa menjalankan proses build Android di komputer lokal.
-
-1. Buka repositori SecondHand di GitHub.
-2. Masuk ke tab **Actions**.
-3. Pilih workflow **Build SecondHand APK**.
-4. Tekan **Run workflow** dan pilih branch `main`.
-5. Buka proses yang selesai dijalankan.
-6. Pada bagian **Artifacts**, unduh berkas `SecondHand-Release-APK`.
-7. Ekstrak berkas ZIP untuk mendapatkan `app-release.apk`.
-
-Workflow menjalankan perintah `flutter build apk --release`, lalu mengunggah hasilnya sebagai artefak build. Artefak tersedia sesuai masa penyimpanan yang ditetapkan pada workflow.
-
-## Pengembangan Selanjutnya
-
-README ini akan diperbarui mengikuti perkembangan aplikasi, termasuk penambahan tangkapan layar final dan dokumentasi fitur yang sudah tersedia.
-
----
-
 <div align="center">
   <strong>SECONDHAND</strong>
   <p><em>Drive Better, Buy Smarter.</em></p>
