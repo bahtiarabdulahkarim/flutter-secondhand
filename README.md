@@ -20,7 +20,6 @@
 
 **SecondHand** adalah aplikasi marketplace kendaraan bekas yang dikembangkan menggunakan Flutter. Aplikasi ini membantu pengguna menjelajahi pilihan **mobil dan sepeda motor**, melihat informasi kendaraan, serta mengelola aktivitas akun dalam satu tempat.
 
-SecondHand mengusung tampilan showroom modern dengan perpaduan warna gelap, olive, dan emas. Fokus desainnya adalah menghadirkan pengalaman yang rapi, nyaman, dan berkesan premium tanpa terasa berlebihan.
 
 > **Drive Better, Buy Smarter.**
 
@@ -59,19 +58,6 @@ SecondHand mengusung tampilan showroom modern dengan perpaduan warna gelap, oliv
 | Penilaian | `flutter_rating_bar` |
 | Otomatisasi build APK | GitHub Actions |
 
-**Alur data:** aplikasi Flutter berkomunikasi dengan layanan backend melalui API menggunakan Dio. MySQL digunakan sebagai basis data pada sisi backend. Aplikasi tidak sebaiknya terhubung langsung ke server MySQL menggunakan kredensial database yang ditanam di dalam aplikasi.
-
-## Tampilan dan Identitas
-
-SecondHand menggunakan identitas visual yang terinspirasi dari suasana showroom kendaraan modern.
-
-- **Warna utama:** Olive — `#557128`
-- **Warna aksen:** Lime — `#B6D477`
-- **Aksen identitas:** Emas
-- **Karakter desain:** modern, elegan, dan minimalis
-
-> Tangkapan layar aplikasi dapat ditambahkan pada bagian ini setelah gambar final tersedia di repositori. README ini sengaja tidak menggunakan gambar contoh yang seolah-olah merupakan tampilan asli aplikasi.
-
 ## Struktur Proyek
 
 ```text
@@ -103,44 +89,6 @@ flutter-secondhand/
 ├── pubspec.yaml
 └── README.md
 ```
-
-## Persiapan Menjalankan Aplikasi
-
-### Kebutuhan
-
-- Flutter SDK **3.47.2** atau versi stabil yang sesuai dengan project.
-- Dart SDK yang kompatibel dengan batasan versi pada `pubspec.yaml`.
-- Konfigurasi Firebase dari pengelola project untuk fitur yang menggunakan Firebase.
-- Perangkat atau browser untuk menjalankan aplikasi sesuai target platform.
-
-**Tidak ingin memasang Android Studio?** APK rilis dapat dibuat melalui GitHub Actions. Android SDK diperlukan apabila ingin menjalankan atau membangun aplikasi Android secara langsung di komputer.
-
-### 1. Unduh kode project
-
-```bash
-git clone https://github.com/bahtiarabdulhakim/flutter-secondhand.git
-cd flutter-secondhand
-```
-
-### 2. Pasang dependensi
-
-```bash
-flutter pub get
-```
-
-### 3. Siapkan konfigurasi Firebase
-
-Pastikan konfigurasi Firebase yang digunakan sesuai dengan project milik tim dan platform yang akan dijalankan. Mintalah berkas konfigurasi terbaru kepada pengelola Firebase project apabila diperlukan.
-
-Jangan memasukkan private key, service account, kata sandi keystore, atau kredensial rahasia ke repositori publik.
-
-### 4. Jalankan versi Web
-
-```bash
-flutter run -d chrome
-```
-
-Untuk menjalankan versi Android secara lokal, komputer perlu memiliki Android SDK yang sudah dikonfigurasi.
 
 <div align="center">
   <strong>SECONDHAND</strong>
