@@ -1,168 +1,169 @@
 <div align="center">
-  <img src="assets/readme-banner.jpg" alt="SecondHand banner showing a premium dark car and motorcycle showroom with the tagline Drive Better, Buy Smarter." width="100%" />
+  <img src="assets/readme-banner.jpg" alt="Banner SecondHand dengan ilustrasi mobil dan sepeda motor dalam suasana showroom bernuansa gelap dan emas" width="100%" />
 
-  <p><strong>A refined marketplace for pre-owned cars and motorcycles.</strong></p>
-
-  <p>
-    <a href="https://flutter-secondhand.vercel.app/">Live Web Demo</a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/bahtiarabdulhakim/flutter-secondhand">Source Code</a>
-  </p>
+  <h1>SECONDHAND</h1>
+  <p><strong>Temukan kendaraan pilihan. Berkendara dengan lebih percaya diri.</strong></p>
+  <p><em>Drive Better, Buy Smarter.</em></p>
 
   <p>
     <img src="https://img.shields.io/badge/Flutter-3.47.2-02569B?logo=flutter&logoColor=white" alt="Flutter 3.47.2" />
     <img src="https://img.shields.io/badge/Dart-3.13.2-0175C2?logo=dart&logoColor=white" alt="Dart 3.13.2" />
-    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Web-557128" alt="Android and Web" />
-    <a href="https://github.com/bahtiarabdulhakim/flutter-secondhand/actions/workflows/release-apk.yml">
-      <img src="https://github.com/bahtiarabdulhakim/flutter-secondhand/actions/workflows/release-apk.yml/badge.svg" alt="Build SecondHand APK workflow status" />
-    </a>
+    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Web-557128" alt="Platform Android dan Web" />
+    <img src="https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white" alt="Basis data MySQL" />
+    <img src="https://img.shields.io/badge/Status-Pengembangan-C5A15B" alt="Status dalam pengembangan" />
   </p>
 </div>
 
 ---
 
-## About the Project
+## Tentang SecondHand
 
-**SecondHand** is a Flutter-based vehicle marketplace concept for discovering pre-owned cars and motorcycles. It brings vehicle listings, essential specifications, and account features into one application, with a visual direction inspired by premium showrooms while remaining approachable.
+**SecondHand** adalah aplikasi marketplace kendaraan bekas yang dikembangkan menggunakan Flutter. Aplikasi ini membantu pengguna menjelajahi pilihan **mobil dan sepeda motor**, melihat informasi kendaraan, serta mengelola aktivitas akun dalam satu tempat.
+
+SecondHand mengusung tampilan showroom modern dengan perpaduan warna gelap, olive, dan emas. Fokus desainnya adalah menghadirkan pengalaman yang rapi, nyaman, dan berkesan premium tanpa terasa berlebihan.
 
 > **Drive Better, Buy Smarter.**
 
-This project is developed as part of a university-level Flutter application project.
+## Fitur Utama
 
-## Highlights
+| Fitur | Keterangan |
+|---|---|
+| **Katalog kendaraan** | Menjelajahi pilihan mobil dan sepeda motor bekas. |
+| **Kategori dan penyaringan** | Menampilkan kendaraan berdasarkan kategori dan status, serta mengurutkan daftar sesuai pilihan yang tersedia. |
+| **Informasi kendaraan** | Melihat harga, tahun, transmisi, jarak tempuh, bahan bakar, dan deskripsi kendaraan. |
+| **Galeri foto** | Melihat foto kendaraan dan memperbesar gambar untuk memeriksa detailnya. |
+| **Akun pengguna** | Membuat akun, masuk, dan mengatur ulang kata sandi menggunakan email. |
+| **Favorit** | Menyimpan kendaraan pilihan agar lebih mudah ditemukan kembali. |
+| **Profil** | Mengakses halaman profil pengguna. |
+| **Komunikasi** | Menyediakan halaman percakapan, kotak masuk, dan notifikasi. |
+| **Pengelolaan kendaraan** | Menyediakan halaman formulir kendaraan untuk kebutuhan pengelolaan oleh staf. |
+| **Tema tampilan** | Mendukung pilihan tampilan terang dan gelap. |
 
-- **Car and motorcycle listings** — browse vehicles from two main categories.
-- **Vehicle discovery** — explore listings with category, availability, sorting, and other home-page controls.
-- **Vehicle details** — review information such as model, year, transmission, mileage, fuel type, price, and description.
-- **Photo viewing** — open vehicle photos and zoom in for a closer look.
-- **Account access** — register and sign in with email and password, with a password-reset flow.
-- **Personal features** — access favorites and profile-related pages.
-- **Communication pages** — includes chat, inbox, and notification modules.
-- **Staff tools** — includes a vehicle management form for staff workflows.
-- **Theme support** — switch between available light and dark appearances.
+**Catatan autentikasi:** fitur masuk dengan Google memerlukan konfigurasi Firebase dan OAuth yang sesuai untuk setiap platform. Ketersediaannya bergantung pada konfigurasi project.
 
-Some authentication options and platform-specific services require matching Firebase and OAuth configuration before they can be used on every platform.
+## Teknologi yang Digunakan
 
-## Tech Stack
+| Kebutuhan | Teknologi |
+|---|---|
+| Kerangka kerja aplikasi | Flutter |
+| Bahasa pemrograman | Dart |
+| Autentikasi | Firebase Core, Firebase Authentication |
+| Pengelolaan state | Provider |
+| Komunikasi dengan API | Dio |
+| Basis data | MySQL (pada sisi backend) |
+| Pemilihan dan tampilan foto | Image Picker, PhotoView |
+| Navigasi ke aplikasi atau tautan luar | `url_launcher` |
+| Tampilan dan animasi | Material, Google Fonts, Lottie |
+| Komponen halaman | Expandable Page View, Smooth Page Indicator |
+| Percakapan dan berbagi | ChatView, `share_plus` |
+| Penilaian | `flutter_rating_bar` |
+| Otomatisasi build APK | GitHub Actions |
 
-| Area | Tools |
-| --- | --- |
-| Framework | Flutter |
-| Language | Dart |
-| Authentication and backend services | Firebase Core, Firebase Authentication |
-| State management | Provider |
-| Networking | Dio |
-| Image interaction | PhotoView, Image Picker |
-| Navigation and external links | `url_launcher` |
-| UI and motion | Material, Google Fonts, Lottie, Expandable Page View, Smooth Page Indicator |
-| Communication and sharing | ChatView, `share_plus` |
-| Vehicle feedback | `flutter_rating_bar` |
-| Android CI build | GitHub Actions |
+**Alur data:** aplikasi Flutter berkomunikasi dengan layanan backend melalui API menggunakan Dio. MySQL digunakan sebagai basis data pada sisi backend. Aplikasi tidak sebaiknya terhubung langsung ke server MySQL menggunakan kredensial database yang ditanam di dalam aplikasi.
 
-## App Modules
+## Tampilan dan Identitas
 
-The main application code is organized around page-level features and reusable support code.
+SecondHand menggunakan identitas visual yang terinspirasi dari suasana showroom kendaraan modern.
+
+- **Warna utama:** Olive — `#557128`
+- **Warna aksen:** Lime — `#B6D477`
+- **Aksen identitas:** Emas
+- **Karakter desain:** modern, elegan, dan minimalis
+
+> Tangkapan layar aplikasi dapat ditambahkan pada bagian ini setelah gambar final tersedia di repositori. README ini sengaja tidak menggunakan gambar contoh yang seolah-olah merupakan tampilan asli aplikasi.
+
+## Struktur Proyek
 
 ```text
-lib/
-├── services/       # App services and supporting logic
-├── theme/          # Shared theme and visual styling
-├── widgets/        # Reusable UI components
-├── auth_gate.dart  # Authentication-based app entry
-├── home_page.dart  # Vehicle discovery and listings
-├── detail_page.dart
-├── favorite_page.dart
-├── profile_page.dart
-├── chat_page.dart
-├── inbox_page.dart
-├── notification_page.dart
-├── login_page.dart
-└── main.dart
-
-assets/
-├── animations/
-├── images/
-└── team/
-
-.github/
-└── workflows/
-    ├── dart.yml
-    ├── deploy.yml
-    └── release-apk.yml
+flutter-secondhand/
+├── .github/
+│   └── workflows/
+│       ├── dart.yml
+│       ├── deploy.yml
+│       └── release-apk.yml
+├── android/
+├── assets/
+│   ├── animations/
+│   ├── images/
+│   ├── team/
+│   └── readme-banner.jpg
+├── lib/
+│   ├── services/
+│   ├── theme/
+│   ├── widgets/
+│   ├── auth_gate.dart
+│   ├── home_page.dart
+│   ├── detail_page.dart
+│   ├── favorite_page.dart
+│   ├── profile_page.dart
+│   ├── login_page.dart
+│   └── main.dart
+├── test/
+├── web/
+├── pubspec.yaml
+└── README.md
 ```
 
-## Getting Started
+## Persiapan Menjalankan Aplikasi
 
-### Requirements
+### Kebutuhan
 
-- Flutter SDK **3.47.2** or a compatible stable version.
-- Dart SDK compatible with the project's SDK constraint.
-- A configured Firebase project for authentication and Firebase-backed services.
-- Android SDK only when building or running the Android app locally. The APK release workflow can build in GitHub Actions instead.
+- Flutter SDK **3.47.2** atau versi stabil yang sesuai dengan project.
+- Dart SDK yang kompatibel dengan batasan versi pada `pubspec.yaml`.
+- Konfigurasi Firebase dari pengelola project untuk fitur yang menggunakan Firebase.
+- Perangkat atau browser untuk menjalankan aplikasi sesuai target platform.
 
-### 1. Clone the repository
+**Tidak ingin memasang Android Studio?** APK rilis dapat dibuat melalui GitHub Actions. Android SDK diperlukan apabila ingin menjalankan atau membangun aplikasi Android secara langsung di komputer.
+
+### 1. Unduh kode project
 
 ```bash
 git clone https://github.com/bahtiarabdulhakim/flutter-secondhand.git
 cd flutter-secondhand
 ```
 
-### 2. Install dependencies
+### 2. Pasang dependensi
 
 ```bash
 flutter pub get
 ```
 
-### 3. Configure Firebase
+### 3. Siapkan konfigurasi Firebase
 
-Make sure the Firebase configuration belongs to the Firebase project used by your team. Depending on the target platform, this includes the generated Flutter options and the Android Firebase configuration file.
+Pastikan konfigurasi Firebase yang digunakan sesuai dengan project milik tim dan platform yang akan dijalankan. Mintalah berkas konfigurasi terbaru kepada pengelola Firebase project apabila diperlukan.
 
-Do not publish private credentials, service-account keys, signing keys, or keystore passwords in the repository.
+Jangan memasukkan private key, service account, kata sandi keystore, atau kredensial rahasia ke repositori publik.
 
-### 4. Run the web application
+### 4. Jalankan versi Web
 
 ```bash
 flutter run -d chrome
 ```
 
-To run on an Android device locally, install and configure the Android SDK first, then use:
+Untuk menjalankan versi Android secara lokal, komputer perlu memiliki Android SDK yang sudah dikonfigurasi.
 
-```bash
-flutter run
-```
+## Membuat APK Rilis melalui GitHub Actions
 
-## Build an Android APK with GitHub Actions
+Repositori ini menyediakan workflow **Build SecondHand APK** untuk membuat APK rilis tanpa menjalankan proses build Android di komputer lokal.
 
-The repository includes a manual workflow for building a release APK without running the Android build on your local machine.
+1. Buka repositori SecondHand di GitHub.
+2. Masuk ke tab **Actions**.
+3. Pilih workflow **Build SecondHand APK**.
+4. Tekan **Run workflow** dan pilih branch `main`.
+5. Buka proses yang selesai dijalankan.
+6. Pada bagian **Artifacts**, unduh berkas `SecondHand-Release-APK`.
+7. Ekstrak berkas ZIP untuk mendapatkan `app-release.apk`.
 
-1. Open the repository on GitHub.
-2. Select **Actions**.
-3. Choose **Build SecondHand APK**.
-4. Click **Run workflow** and select the `main` branch.
-5. Open the completed workflow run.
-6. Download **SecondHand-Release-APK** from the **Artifacts** section.
+Workflow menjalankan perintah `flutter build apk --release`, lalu mengunggah hasilnya sebagai artefak build. Artefak tersedia sesuai masa penyimpanan yang ditetapkan pada workflow.
 
-The workflow runs `flutter build apk --release` and uploads the generated APK as a workflow artifact.
+## Pengembangan Selanjutnya
 
-## Web Demo
-
-Explore the deployed web version: **[SecondHand Web Demo](https://flutter-secondhand.vercel.app/)**.
-
-## Screenshots
-
-Screenshots of the latest application build can be added here as the UI is finalized. Use repository-relative image paths so previews remain available to everyone browsing the repository.
-
-<!-- Example:
-<p align="center">
-  <img src="assets/screenshots/home.png" alt="SecondHand home page displaying vehicle listings." width="32%" />
-  <img src="assets/screenshots/detail.png" alt="SecondHand vehicle detail page." width="32%" />
-  <img src="assets/screenshots/profile.png" alt="SecondHand user profile page." width="32%" />
-</p>
--->
+README ini akan diperbarui mengikuti perkembangan aplikasi, termasuk penambahan tangkapan layar final dan dokumentasi fitur yang sudah tersedia.
 
 ---
 
 <div align="center">
-  <strong>SECONDHAND</strong><br />
-  <sub>Drive Better, Buy Smarter.</sub>
+  <strong>SECONDHAND</strong>
+  <p><em>Drive Better, Buy Smarter.</em></p>
+  <sub>Dikembangkan dengan Flutter.</sub>
 </div>
