@@ -90,6 +90,24 @@ flutter-secondhand/
 └── README.md
 ```
 
+---
+
+## 👥 Tim Pengembang
+
+SecondHand dikembangkan oleh tim yang terdiri dari tujuh mahasiswa.
+
+| No. | NIM | Nama Anggota |
+|:---:|:---:|---|
+| 1 | 429 | Andhika Annas |
+| 2 | 391 | Eka Fajar Deny I |
+| 3 | 396 | Bahtiar Abdulah K |
+| 4 | 409 | Revaliza Aura N |
+| 5 | 412 | Mutiara Nur H |
+| 6 | 423 | Yesica Candra Ca |
+| 7 | 432 | Dhea Sarrah A |
+
+---
+
 <div align="center">
   <strong>SECONDHAND</strong>
   <p><em>Drive Better, Buy Smarter.</em></p>
