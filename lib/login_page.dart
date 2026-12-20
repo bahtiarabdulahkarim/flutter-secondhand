@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'main.dart';
 import 'theme/app_theme.dart';
@@ -28,6 +29,9 @@ class _LoginPageState extends State<LoginPage> {
   StreamSubscription<User?>? _authSub;
   bool _isLoading = false;
   bool _hidePassword = true;
+
+  // Google Sign-In hanya perlu diinisialisasi sekali selama aplikasi berjalan.
+  static Future<void>? _googleSignInInitialization;
 
   @override
   void initState() {
@@ -116,16 +120,33 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _googleLogin() async {
-    if (!kIsWeb) {
-      _message('Login Google ini dikonfigurasi untuk Flutter Web.');
-      return;
-    }
+    if (_isLoading) return;
 
     setState(() => _isLoading = true);
 
     try {
-      final provider = GoogleAuthProvider()..addScope('email');
-      await _auth.signInWithPopup(provider);
+      if (kIsWeb) {
+        // Login Google untuk Flutter Web.
+        final provider = GoogleAuthProvider()..addScope('email');
+        await _auth.signInWithPopup(provider);
+      } else {
+        // Login Google untuk Android.
+        _googleSignInInitialization ??=
+            GoogleSignIn.instance.initialize();
+
+        await _googleSignInInitialization!;
+
+        final googleUser =
+            await GoogleSignIn.instance.authenticate();
+
+        final googleAuth = googleUser.authentication;
+
+        final credential = GoogleAuthProvider.credential(
+          idToken: googleAuth.idToken,
+        );
+
+        await _auth.signInWithCredential(credential);
+      }
     } on FirebaseAuthException catch (e) {
       if (e.code == 'popup-closed-by-user') {
         _message('Login Google dibatalkan.');
@@ -138,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (e) {
       _message(
-        'Login Google gagal. Periksa konfigurasi Firebase dan koneksi internet.',
+        'Login Google gagal. Periksa konfigurasi Firebase Android dan koneksi internet.',
       );
     } finally {
       if (mounted) {
